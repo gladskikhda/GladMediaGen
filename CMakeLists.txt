@@ -37,6 +37,9 @@ set(GLADMEDIAGEN_QT6_COMPONENTS
     Quick
     QuickControls2
     QuickDialogs2
+    QuickEffects
+    ShaderTools
+    Svg
     Test
 )
 

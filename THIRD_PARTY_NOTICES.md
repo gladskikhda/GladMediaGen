@@ -1,11 +1,16 @@
 # Сторонние компоненты и лицензии
 
-Код доноров GladOCR/GladTranslate в этот комплект **не включён**. До решения D2 копирование их файлов запрещено.
-
-При переносе в G03 заполнить таблицу:
+Ниже зафиксировано происхождение перенесённых компонентов по решению **D2** (2026-12-29). Копирование выполнено с закреплённых `HEAD` репозиториев линейки Glad.
 
 | Компонент / файл | Источник (URL@SHA) | Лицензия | Что изменено | Уведомление |
 |---|---|---|---|---|
-| — | — | — | — | — |
+| `src/qml/Theme.qml` | `https://github.com/gladskikhda/GladTranslate@554764fee59463bf70e86decc3e4685e2943bb5e` (`src/qml/Theme.qml`) | GNU GPL v3.0 | Замена `import GladTranslate` → `import GladMediaGen` | `LICENSE` |
+| `src/qml/Common/{LLOButton,LLOLabel,LLOComboBox,LLOSpinBox,LLOCheckBox,LLORadioButton,Icon,IconToolButton,DialogButtons,SettingsSurface,SettingsFooter,SecretKeyField,ParamsTableEditor,SegmentedControl,SettingsTabBar}.qml` | `https://github.com/gladskikhda/GladTranslate@554764fee59463bf70e86decc3e4685e2943bb5e` (`src/qml/Common/*.qml`) | GNU GPL v3.0 | Замена `import GladTranslate` → `import GladMediaGen` | `LICENSE` |
+| `src/qml/Settings/SettingsSectionNav.qml` | `https://github.com/gladskikhda/GladTranslate@554764fee59463bf70e86decc3e4685e2943bb5e` (`src/qml/Settings/SettingsSectionNav.qml`) | GNU GPL v3.0 | Замена `import GladTranslate` → `import GladMediaGen` | `LICENSE` |
+| `src/presentation/UiController.{h,cpp}` | `https://github.com/gladskikhda/GladTranslate@554764fee59463bf70e86decc3e4685e2943bb5e` (`src/app/UiController.{h,cpp}`) | GNU GPL v3.0 | Namespace `gladmediagen::presentation`, хранение темы и геометрии панелей через `QSettings` без секретов | `LICENSE` |
+| `src/presentation/WindowPlacement.{h,cpp}` | `https://github.com/gladskikhda/GladTranslate@554764fee59463bf70e86decc3e4685e2943bb5e` (`src/app/WindowPlacement.{h,cpp}`) | GNU GPL v3.0 | Namespace `gladmediagen::presentation` | `LICENSE` |
+| `resources/qtquickcontrols2.conf`, `resources/resources.qrc` | `https://github.com/gladskikhda/GladTranslate@554764fee59463bf70e86decc3e4685e2943bb5e` (`resources/*`) | GNU GPL v3.0 | Без изменений | `LICENSE` |
+| `resources/icons/ui/*.svg` (39 файлов) | `lucide-static v0.553.0` (через `GladTranslate@554764fee59463bf70e86decc3e4685e2943bb5e/resources/icons/ui/*.svg`) | ISC | Без изменений; заголовки `@license lucide-static v0.553.0 - ISC` сохранены в каждом SVG | В заголовке каждого файла |
+| `src/qml/Common/RerunConfirmDialog.qml` | `https://github.com/gladskikhda/GladOCR@d3c9d4fdba4748b512d29a958222168f8eacbb95` (`src/qml/Common/RerunConfirmDialog.qml`) | GNU GPL v3.0 | Адаптировано к R04: Да / Нет, по умолчанию Нет, `Esc = Нет`, стилизация через `Theme` | `LICENSE` |
 
-Правила: сохранять copyright и лицензионные заголовки; не удалять `LICENSE` и уведомления; обновлять таблицу при каждом переносе; при неясной лицензии не копировать. Текст не является юридической консультацией.
+Правила: сохранять copyright и лицензионные заголовки; не удалять `LICENSE` и уведомления; обновлять таблицу при каждом переносе (включая `G09` для `SecretStore*` и `G11` для `ImagePreview`/`ThumbDelegate`/`ThumbPanel`).
