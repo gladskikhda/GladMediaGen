@@ -49,6 +49,17 @@ add_library(gladmediagen_storage STATIC
 target_include_directories(gladmediagen_storage PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(gladmediagen_storage PUBLIC gladmediagen_domain Qt6::Core)
 
+add_library(gladmediagen_catalog STATIC
+    catalog/ProfileValidator.h
+    catalog/ProfileValidator.cpp
+    catalog/ModelCatalog.h
+    catalog/ModelCatalog.cpp
+    catalog/DeclarativeAdapter.h
+    catalog/DeclarativeAdapter.cpp
+)
+target_include_directories(gladmediagen_catalog PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(gladmediagen_catalog PUBLIC gladmediagen_domain gladmediagen_storage Qt6::Core)
+
 add_library(gladmediagen_app STATIC
     app/SystemClock.h
     app/SystemClock.cpp
