@@ -2,7 +2,7 @@
 
 **Правило:** этот файл изменяет только координатор. Исполнитель может предложить изменение статуса в отчёте. Статусы: `waiting`, `ready`, `active`, `review`, `blocked`, `merged`.
 
-**Следующее действие:** `G04`, `G05`, `G06` слиты в `main`. **`G10` (`Движок задач`) переведена в `ready`** (зависимости `G04, G05, G06` выполнены). `G03` (`Визуальная основа`) также `ready` — завершает Рубеж B.
+**Следующее действие:** `G04`, `G05`, `G06`, `G10` слиты в `main` — весь headless core готов (8/8 тестов). Следующая задача — **`G03` (`Визуальная основа`)**, которая закроет Рубеж B и откроет `G07`, `G08`, `G09`, `G11`.
 
 | ID | Статус | Ветка / исполнитель | База SHA | PR / коммит | Проверки | Блокер / следующее действие |
 |---|---|---|---|---|---|---|
@@ -15,7 +15,7 @@
 | G07 | waiting | — | — | — | — | Ждёт G03, G04 |
 | G08 | waiting | — | — | — | — | Ждёт G03, G04, G06 |
 | G09 | waiting | — | — | — | — | Ждёт G03, G05 (D2 принят для `SecretStore`) |
-| G10 | ready | — | — | — | — | Зависимости G04, G05, G06 merged; готово к старту |
+| G10 | merged | `g10-jobs` / агент | `8d2dbb3` | `4890903` (`207a6e6`) | `cmake; ctest (8/8); all_qmllint (0 warnings); validate_docs.py (0/0)` | Автомат генерации, восстановление, `partial`/`retryDownload`, `MockTransport` готовы |
 | G11 | waiting | — | — | — | — | Ждёт G03, G04, G06 (`Qt Multimedia` установлен) |
 | G12 | waiting | — | — | — | — | Ждёт G07–G11 (D6 закрыт) |
 | G13 | waiting | — | — | — | — | Ждёт G12; контракт KodikRouter и ручные платные тесты владельцем по D3 |
@@ -36,3 +36,4 @@
 | 2026-12-29 | G04 | Доменные правила `WorkspaceOrdering`/`PathSafety`, `gladmediagen_storage` (`WorkspaceStore`, `ChatStore`, `ProjectLock`, `AtomicJson`, `StorageMigration`, `SystemTrashBackend`), фикстуры v0 и `test_storage` с межпроцессным lock-хелпером; `G04` → `merged` | `906e432` (`b5ab55c`) |
 | 2026-12-29 | G05 | `gladmediagen_catalog` (`ProfileValidator`, `ModelCatalog`, `DeclarativeAdapter`), `test_catalog` + `test_catalog_contracts`; `G05` → `merged` | `29e85e6` (`828c35f`) |
 | 2026-12-29 | G06 | `gladmediagen_media` (`MediaInspector`, `AtomicMediaFile`, `ThumbnailPool`, `FileReveal`, `MediaStore`), синтетические фикстуры и `test_media`; `G06` → `merged`, `G10` → `ready` | `8133764` (`0f2d76e`) |
+| 2026-12-29 | G10 | `gladmediagen_jobs` (`GenerationEngine`, `DiagnosticLog`, `MockTransport`), `test_job_state_machine` + `test_job_engine`; `G10` → `merged` | `4890903` (`207a6e6`) |
