@@ -9,7 +9,7 @@
 | G01 | merged | `main` / координатор | `1de80fa` | `eecace4` | `python3 tools/validate_docs.py; git diff --check` | Закрыто владельцем (`D1–D6` приняты, `LICENSE` восстановлен, `Qt Multimedia` установлен); остаточный риск: без отдельного второго ревьюера (`AGENTS.md` §2) |
 | G02 | merged | `g02-foundation` / агент | `29d4ebc` | `0eacb84` (`e035e99`) | `cmake; ctest (2/2); all_qmllint (0 warnings); validate_docs.py (0/0)` | Ворота A пройдены; сборка Qt 6.10.3 без сети, `FakeTransport`, порты домена готовы |
 | G03 | ready | — | — | — | — | D2 принят; доноры: `GladTranslate@554764fe`, `GladOCR@d3c9d4fd` |
-| G04 | ready | — | — | — | — | D4 принят; готово к старту |
+| G04 | merged | `g04-workspace` / агент | `3e19986` | `906e432` (`b5ab55c`) | `cmake; ctest (3/3); all_qmllint (0 warnings); validate_docs.py (0/0)` | Локальное хранилище, блокировка, миграция v0→v1, безопасная корзина готовы |
 | G05 | ready | — | — | — | — | D5 принят; готово к старту |
 | G06 | ready | — | — | — | — | D4 принят, `Qt Multimedia` установлен; готово к старту |
 | G07 | waiting | — | — | — | — | Ждёт G03, G04 |
@@ -33,3 +33,4 @@
 | 2026-12-29 | G01 | Владелец принял `D1–D6`, восстановил `LICENSE` и установил `Qt Multimedia`; `G01` → `merged`, `G02` → `ready` | `docs/DECISIONS.md`, `docs/G01-REVIEW.md` |
 | 2026-12-29 | chore | Установлен `jsonschema` (`validate_docs.py`: 0 ошибок / 0 предупреждений); добавлены `.github/PULL_REQUEST_TEMPLATE.md` и `.github/workflows/ci.yml` | `29d4ebc` (`284f3d0`) |
 | 2026-12-29 | G02 | Каркас CMake/C++20/Qt 6.10.3, DTO и 7 портов домена, `FakeClock`/`FakeTransport`/`TempDirGuard`, `test_foundation` + `test_app_smoke`, `all_qmllint`; `G02` → `merged`, `G03–G06` → `ready` | `0eacb84` (`e035e99`) |
+| 2026-12-29 | G04 | Доменные правила `WorkspaceOrdering`/`PathSafety`, `gladmediagen_storage` (`WorkspaceStore`, `ChatStore`, `ProjectLock`, `AtomicJson`, `StorageMigration`, `SystemTrashBackend`), фикстуры v0 и `test_storage` с межпроцессным lock-хелпером; `G04` → `merged` | `906e432` (`b5ab55c`) |
