@@ -72,7 +72,20 @@ target_compile_definitions(test_catalog_contracts PRIVATE
 )
 add_test(NAME test_catalog_contracts COMMAND test_catalog_contracts)
 
-set_tests_properties(test_foundation test_app_smoke test_storage test_catalog test_catalog_contracts PROPERTIES
+qt_add_executable(test_media
+    integration/media/test_media.cpp
+)
+target_link_libraries(test_media PRIVATE
+    Qt6::Test
+    gladmediagen_media
+    gladmediagen_test_support
+)
+target_compile_definitions(test_media PRIVATE
+    MEDIA_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/media"
+)
+add_test(NAME test_media COMMAND test_media)
+
+set_tests_properties(test_foundation test_app_smoke test_storage test_catalog test_catalog_contracts test_media PROPERTIES
     TIMEOUT 120
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )
