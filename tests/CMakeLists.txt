@@ -46,7 +46,33 @@ target_compile_definitions(test_storage PRIVATE
 add_dependencies(test_storage lock_holder_helper)
 add_test(NAME test_storage COMMAND test_storage)
 
-set_tests_properties(test_foundation test_app_smoke test_storage PROPERTIES
+qt_add_executable(test_catalog
+    unit/catalog/test_catalog.cpp
+)
+target_link_libraries(test_catalog PRIVATE
+    Qt6::Test
+    gladmediagen_catalog
+    gladmediagen_test_support
+)
+target_compile_definitions(test_catalog PRIVATE
+    EXAMPLES_DIR="${CMAKE_SOURCE_DIR}/examples"
+)
+add_test(NAME test_catalog COMMAND test_catalog)
+
+qt_add_executable(test_catalog_contracts
+    contracts/catalog/test_catalog_contracts.cpp
+)
+target_link_libraries(test_catalog_contracts PRIVATE
+    Qt6::Test
+    gladmediagen_catalog
+    gladmediagen_test_support
+)
+target_compile_definitions(test_catalog_contracts PRIVATE
+    EXAMPLES_DIR="${CMAKE_SOURCE_DIR}/examples"
+)
+add_test(NAME test_catalog_contracts COMMAND test_catalog_contracts)
+
+set_tests_properties(test_foundation test_app_smoke test_storage test_catalog test_catalog_contracts PROPERTIES
     TIMEOUT 120
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )
