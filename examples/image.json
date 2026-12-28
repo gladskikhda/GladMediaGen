@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "revision": 1,
+  "enabled": false,
+  "provider": {
+    "id": "demo",
+    "origin": "https://demo.invalid",
+    "auth": "none",
+    "timeoutSec": 30
+  },
+  "model": {
+    "id": "demo/image",
+    "kind": "image",
+    "modes": [
+      {
+        "id": "text",
+        "fields": [
+          {
+            "key": "ratio",
+            "label": "Соотношение сторон",
+            "type": "enum",
+            "options": ["1:1", "16:9"],
+            "default": "16:9",
+            "required": true
+          },
+          {
+            "key": "format",
+            "label": "Формат файла",
+            "type": "enum",
+            "options": ["png", "jpeg"],
+            "default": "png",
+            "required": true
+          }
+        ],
+        "inputs": []
+      }
+    ]
+  },
+  "protocol": {
+    "type": "sync",
+    "submit": "/demo/image",
+    "body": {
+      "model": "$model",
+      "prompt": "$prompt",
+      "ratio": "$fields.ratio",
+      "format": "$fields.format"
+    },
+    "result": "base64",
+    "resultPath": "data[].b64_json"
+  }
+}

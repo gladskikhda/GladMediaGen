@@ -1,0 +1,100 @@
+# C++ objects and libs
+*.slo
+*.lo
+*.o
+*.a
+*.la
+*.lai
+*.so
+*.so.*
+*.dll
+*.dylib
+
+# Qt-es
+object_script.*.Release
+object_script.*.Debug
+*_plugin_import.cpp
+/.qmake.cache
+/.qmake.stash
+*.pro.user
+*.pro.user.*
+*.qbs.user
+*.qbs.user.*
+*.moc
+.qtcreator
+.qodeassist
+moc_*.cpp
+moc_*.h
+qrc_*.cpp
+ui_*.h
+*.qmlc
+*.jsc
+Makefile*
+*build-*
+# Build trees of any IDE, at any depth: the presets put one in build/, an IDE
+# that is pointed at a subdirectory puts one inside it (src/build/).
+build/
+dist/
+# The vcpkg manifest tree. The preset keeps it inside build/, a manual
+# "vcpkg install" in the repository root drops one next to vcpkg.json.
+vcpkg_installed/
+/.cache/
+# The scratch directory of the agent's measurements: probe scripts, raw
+# server replies. Nothing here belongs in a commit.
+/tmp/
+# A local conversion of a HF model (a virtualenv and the converted weights).
+/.hf-convert/
+*.qm
+*.prl
+
+# Qt unit tests
+target_wrapper.*
+
+# QtCreator
+*.autosave
+
+# QtCreator Qml
+*.qmlproject.user
+*.qmlproject.user.*
+
+# QtCreator CMake
+CMakeLists.txt.user*
+
+# QtCreator 4.8< compilation database
+compile_commands.json
+
+# QtCreator local machine specific files for imported projects
+*creator.user*
+
+*_qmlcache.qrc
+
+# Zed
+.zed/keymap.json
+
+# Zcode
+.zcode
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+Desktop.ini
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Other
+.agents/
+
+# Superpowers SDD workspace
+.superpowers/

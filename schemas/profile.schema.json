@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gladmediagen.invalid/schema/profile-1.json",
+  "title": "GladMediaGen model profile v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "revision", "enabled", "provider", "model", "protocol"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "revision": { "type": "integer", "minimum": 1 },
+    "enabled": { "type": "boolean" },
+    "provider": { "$ref": "#/$defs/provider" },
+    "model": { "$ref": "#/$defs/model" },
+    "protocol": { "$ref": "#/$defs/protocol" }
+  },
+  "$defs": {
+    "provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "origin", "auth", "timeoutSec"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$" },
+        "origin": { "type": "string", "format": "uri", "pattern": "^https://" },
+        "auth": { "enum": ["none", "bearer", "apiKeyHeader"] },
+        "timeoutSec": { "type": "integer", "minimum": 1, "maximum": 600 },
+        "headerName": { "type": "string", "pattern": "^[A-Za-z0-9-]+$" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "auth": { "const": "apiKeyHeader" } } },
+          "then": { "required": ["headerName"] }
+        }
+      ]
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "modes"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._/-]*$" },
+        "kind": { "enum": ["image", "video"] },
+        "modes": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/mode" }
+        }
+      }
+    },
+    "mode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "fields", "inputs"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" },
+        "fields": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/field" }
+        },
+        "inputs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/input" }
+        }
+      }
+    },
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "label", "type"],
+      "properties": {
+        "key": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9_]*$" },
+        "label": { "type": "string", "minLength": 1 },
+        "type": { "enum": ["enum", "int", "number", "bool", "string"] },
+        "default": {},
+        "required": { "type": "boolean" },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": ["string", "number", "boolean"] }
+        },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "step": { "type": "number", "exclusiveMinimum": 0 },
+        "when": {
+          "type": "object",
+          "additionalProperties": { "type": ["string", "number", "boolean"] }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "enum" } } },
+          "then": { "required": ["options"] }
+        },
+        {
+          "if": { "properties": { "type": { "const": "int" } } },
+          "then": {
+            "required": ["min", "max"],
+            "properties": { "default": { "type": "integer" } }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "number" } } },
+          "then": { "required": ["min", "max"] }
+        },
+        {
+          "if": { "properties": { "type": { "const": "bool" } } },
+          "then": { "properties": { "default": { "type": "boolean" } } }
+        }
+      ]
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "role", "min", "max", "maxBytes"],
+      "properties": {
+        "kind": { "enum": ["image", "video", "audio"] },
+        "role": { "enum": ["reference", "first_frame", "last_frame", "source_video", "source_audio"] },
+        "min": { "type": "integer", "minimum": 0 },
+        "max": { "type": "integer", "minimum": 1 },
+        "maxBytes": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "bodyValue": {
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["const"],
+          "properties": { "const": {} }
+        }
+      ]
+    },
+    "states": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pending", "ready", "failed"],
+      "properties": {
+        "pending": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "ready": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "failed": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "protocol": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "submit", "body", "result"],
+      "properties": {
+        "type": { "enum": ["sync", "async"] },
+        "submit": { "type": "string", "pattern": "^/" },
+        "body": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/bodyValue" }
+        },
+        "result": { "enum": ["base64", "binary"] },
+        "resultPath": { "type": "string", "minLength": 1 },
+        "codec": { "enum": ["typedDataUri"] },
+        "poll": { "type": "string", "pattern": "^/" },
+        "download": { "type": "string", "pattern": "^/" },
+        "idPath": { "type": "string", "minLength": 1 },
+        "statusPath": { "type": "string", "minLength": 1 },
+        "states": { "$ref": "#/$defs/states" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "sync" } } },
+          "then": { "required": ["resultPath"] }
+        },
+        {
+          "if": { "properties": { "type": { "const": "async" } } },
+          "then": { "required": ["codec", "poll", "download", "idPath", "statusPath", "states"] }
+        },
+        {
+          "if": { "properties": { "result": { "const": "binary" } } },
+          "then": { "required": ["download"] }
+        }
+      ]
+    }
+  }
+}

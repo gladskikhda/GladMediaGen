@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "revision": 1,
+  "enabled": false,
+  "provider": {
+    "id": "demo",
+    "origin": "https://demo.invalid",
+    "auth": "none",
+    "timeoutSec": 30
+  },
+  "model": {
+    "id": "demo/video",
+    "kind": "video",
+    "modes": [
+      {
+        "id": "reference",
+        "fields": [
+          {
+            "key": "ratio",
+            "label": "Соотношение сторон",
+            "type": "enum",
+            "options": ["1:1", "16:9"],
+            "default": "16:9",
+            "required": true
+          },
+          {
+            "key": "duration",
+            "label": "Секунды",
+            "type": "int",
+            "min": 2,
+            "max": 8,
+            "step": 2,
+            "default": 4,
+            "required": true
+          },
+          {
+            "key": "audio",
+            "label": "Нативное аудио",
+            "type": "bool",
+            "default": false,
+            "required": false
+          }
+        ],
+        "inputs": [
+          {
+            "kind": "image",
+            "role": "reference",
+            "min": 1,
+            "max": 2,
+            "maxBytes": 5000000
+          }
+        ]
+      }
+    ]
+  },
+  "protocol": {
+    "type": "async",
+    "submit": "/demo/video",
+    "body": {
+      "model": "$model",
+      "prompt": "$prompt",
+      "ratio": "$fields.ratio",
+      "seconds": "$fields.duration",
+      "sound": "$fields.audio",
+      "references": "$references"
+    },
+    "codec": "typedDataUri",
+    "poll": "/demo/jobs/{id}",
+    "download": "/demo/jobs/{id}/file",
+    "idPath": "id",
+    "statusPath": "status",
+    "states": {
+      "pending": ["waiting", "running"],
+      "ready": ["done"],
+      "failed": ["error"]
+    },
+    "result": "binary"
+  }
+}
