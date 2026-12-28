@@ -1,0 +1,12 @@
+{
+  "id": "proj-v0-legacy",
+  "title": "Старый проект v0",
+  "chats": [
+    {
+      "id": "chat-v0-1",
+      "dir": "chat-v0-1",
+      "pinned": true,
+      "rank": 0
+    }
+  ]
+}

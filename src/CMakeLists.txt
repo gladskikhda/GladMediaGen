@@ -16,6 +16,10 @@ add_library(gladmediagen_domain STATIC
     domain/TransportTypes.h
     domain/DomainRules.h
     domain/DomainRules.cpp
+    domain/workspace/WorkspaceOrdering.h
+    domain/workspace/WorkspaceOrdering.cpp
+    domain/workspace/PathSafety.h
+    domain/workspace/PathSafety.cpp
     domain/ports/IWorkspacePort.h
     domain/ports/IChatStorePort.h
     domain/ports/IMediaStorePort.h
@@ -26,6 +30,24 @@ add_library(gladmediagen_domain STATIC
 )
 target_include_directories(gladmediagen_domain PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(gladmediagen_domain PUBLIC Qt6::Core)
+
+add_library(gladmediagen_storage STATIC
+    storage/AtomicJson.h
+    storage/AtomicJson.cpp
+    storage/ITrashBackend.h
+    storage/SystemTrashBackend.h
+    storage/SystemTrashBackend.cpp
+    storage/ProjectLock.h
+    storage/ProjectLock.cpp
+    storage/StorageMigration.h
+    storage/StorageMigration.cpp
+    storage/WorkspaceStore.h
+    storage/WorkspaceStore.cpp
+    storage/ChatStore.h
+    storage/ChatStore.cpp
+)
+target_include_directories(gladmediagen_storage PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(gladmediagen_storage PUBLIC gladmediagen_domain Qt6::Core)
 
 add_library(gladmediagen_app STATIC
     app/SystemClock.h
