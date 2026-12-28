@@ -2,16 +2,16 @@
 
 **Правило:** этот файл изменяет только координатор. Исполнитель может предложить изменение статуса в отчёте. Статусы: `waiting`, `ready`, `active`, `review`, `blocked`, `merged`.
 
-**Следующее действие:** `G01` закрыта (`merged`), решения `D1–D6` приняты, `LICENSE` восстановлен, `Qt Multimedia` установлен в `~/Qt/6.10.3/macos`. Задача **`G02` (`Каркас и порты`) переведена в `ready`** — готова к старту в отдельной ветке/worktree `g02-foundation`.
+**Следующее действие:** `G02` слита в `main` (`0eacb84`). **Задачи `G03`, `G04`, `G05`, `G06` переведены в `ready`** (все решения `D1–D6` приняты, `Qt Multimedia` установлен, сборка и `all_qmllint` работают). Можно начинать `G03`–`G06`.
 
 | ID | Статус | Ветка / исполнитель | База SHA | PR / коммит | Проверки | Блокер / следующее действие |
 |---|---|---|---|---|---|---|
-| G01 | merged | `main` / координатор | `1de80fa` | первый коммит комплекта на `main` | `python3 tools/validate_docs.py; git diff --check` | Закрыто владельцем (`D1–D6` приняты, `LICENSE` восстановлен, `Qt Multimedia` установлен); остаточный риск: без отдельного второго ревьюера (`AGENTS.md` §2) |
-| G02 | ready | — | — | — | — | Готово к старту в отдельной ветке/worktree `g02-foundation` (`CMAKE_PREFIX_PATH=~/Qt/6.10.3/macos`) |
-| G03 | waiting | — | — | — | — | Ждёт G02 (D2 принят; доноры: `GladTranslate@554764fe`, `GladOCR@d3c9d4fd`) |
-| G04 | waiting | — | — | — | — | Ждёт G02 (D4 принят) |
-| G05 | waiting | — | — | — | — | Ждёт G02 (D5 принят) |
-| G06 | waiting | — | — | — | — | Ждёт G02 (D4 принят, `Qt Multimedia` установлен) |
+| G01 | merged | `main` / координатор | `1de80fa` | `eecace4` | `python3 tools/validate_docs.py; git diff --check` | Закрыто владельцем (`D1–D6` приняты, `LICENSE` восстановлен, `Qt Multimedia` установлен); остаточный риск: без отдельного второго ревьюера (`AGENTS.md` §2) |
+| G02 | merged | `g02-foundation` / агент | `29d4ebc` | `0eacb84` (`e035e99`) | `cmake; ctest (2/2); all_qmllint (0 warnings); validate_docs.py (0/0)` | Ворота A пройдены; сборка Qt 6.10.3 без сети, `FakeTransport`, порты домена готовы |
+| G03 | ready | — | — | — | — | D2 принят; доноры: `GladTranslate@554764fe`, `GladOCR@d3c9d4fd` |
+| G04 | ready | — | — | — | — | D4 принят; готово к старту |
+| G05 | ready | — | — | — | — | D5 принят; готово к старту |
+| G06 | ready | — | — | — | — | D4 принят, `Qt Multimedia` установлен; готово к старту |
 | G07 | waiting | — | — | — | — | Ждёт G03, G04 |
 | G08 | waiting | — | — | — | — | Ждёт G03, G04, G06 |
 | G09 | waiting | — | — | — | — | Ждёт G03, G05 (D2 принят для `SecretStore`) |
@@ -31,3 +31,5 @@
 | — | — | Начальное состояние комплекта 1.1 | `README.md`, `PLAN.md` |
 | 2026-12-29 | G01 | Выполнена сверка требований, доноров, окружения и трассировки; переведено в `review` | `docs/G01-REVIEW.md`, `docs/DECISIONS.md` |
 | 2026-12-29 | G01 | Владелец принял `D1–D6`, восстановил `LICENSE` и установил `Qt Multimedia`; `G01` → `merged`, `G02` → `ready` | `docs/DECISIONS.md`, `docs/G01-REVIEW.md` |
+| 2026-12-29 | chore | Установлен `jsonschema` (`validate_docs.py`: 0 ошибок / 0 предупреждений); добавлены `.github/PULL_REQUEST_TEMPLATE.md` и `.github/workflows/ci.yml` | `29d4ebc` (`284f3d0`) |
+| 2026-12-29 | G02 | Каркас CMake/C++20/Qt 6.10.3, DTO и 7 портов домена, `FakeClock`/`FakeTransport`/`TempDirGuard`, `test_foundation` + `test_app_smoke`, `all_qmllint`; `G02` → `merged`, `G03–G06` → `ready` | `0eacb84` (`e035e99`) |
