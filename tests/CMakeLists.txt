@@ -85,7 +85,30 @@ target_compile_definitions(test_media PRIVATE
 )
 add_test(NAME test_media COMMAND test_media)
 
-set_tests_properties(test_foundation test_app_smoke test_storage test_catalog test_catalog_contracts test_media PROPERTIES
+qt_add_executable(test_job_state_machine
+    unit/jobs/test_job_state_machine.cpp
+)
+target_link_libraries(test_job_state_machine PRIVATE
+    Qt6::Test
+    gladmediagen_jobs
+    gladmediagen_test_support
+)
+add_test(NAME test_job_state_machine COMMAND test_job_state_machine)
+
+qt_add_executable(test_job_engine
+    integration/jobs/test_job_engine.cpp
+)
+target_link_libraries(test_job_engine PRIVATE
+    Qt6::Test
+    gladmediagen_jobs
+    gladmediagen_test_support
+)
+target_compile_definitions(test_job_engine PRIVATE
+    EXAMPLES_DIR="${CMAKE_SOURCE_DIR}/examples"
+)
+add_test(NAME test_job_engine COMMAND test_job_engine)
+
+set_tests_properties(test_foundation test_app_smoke test_storage test_catalog test_catalog_contracts test_media test_job_state_machine test_job_engine PROPERTIES
     TIMEOUT 120
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )

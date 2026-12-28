@@ -82,6 +82,24 @@ target_link_libraries(gladmediagen_media PUBLIC
     Qt6::Multimedia
 )
 
+add_library(gladmediagen_jobs STATIC
+    app/jobs/DiagnosticLog.h
+    app/jobs/DiagnosticLog.cpp
+    app/jobs/GenerationEngine.h
+    app/jobs/GenerationEngine.cpp
+    providers/mock/MockTransport.h
+    providers/mock/MockTransport.cpp
+)
+target_include_directories(gladmediagen_jobs PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(gladmediagen_jobs PUBLIC
+    gladmediagen_domain
+    gladmediagen_storage
+    gladmediagen_catalog
+    gladmediagen_media
+    Qt6::Core
+    Qt6::Gui
+)
+
 add_library(gladmediagen_app STATIC
     app/SystemClock.h
     app/SystemClock.cpp
