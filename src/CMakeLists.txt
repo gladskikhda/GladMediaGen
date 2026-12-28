@@ -60,6 +60,28 @@ add_library(gladmediagen_catalog STATIC
 target_include_directories(gladmediagen_catalog PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(gladmediagen_catalog PUBLIC gladmediagen_domain gladmediagen_storage Qt6::Core)
 
+add_library(gladmediagen_media STATIC
+    media/MediaInspector.h
+    media/MediaInspector.cpp
+    media/AtomicMediaFile.h
+    media/AtomicMediaFile.cpp
+    media/ThumbnailPool.h
+    media/ThumbnailPool.cpp
+    media/FileReveal.h
+    media/FileReveal.cpp
+    media/MediaStore.h
+    media/MediaStore.cpp
+)
+target_include_directories(gladmediagen_media PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(gladmediagen_media PUBLIC
+    gladmediagen_domain
+    gladmediagen_storage
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Concurrent
+    Qt6::Multimedia
+)
+
 add_library(gladmediagen_app STATIC
     app/SystemClock.h
     app/SystemClock.cpp
