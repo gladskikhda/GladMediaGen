@@ -2,7 +2,7 @@
 
 **Правило:** этот файл изменяет только координатор. Исполнитель может предложить изменение статуса в отчёте. Статусы: `waiting`, `ready`, `active`, `review`, `blocked`, `merged`.
 
-**Следующее действие:** `G02` слита в `main` (`0eacb84`). **Задачи `G03`, `G04`, `G05`, `G06` переведены в `ready`** (все решения `D1–D6` приняты, `Qt Multimedia` установлен, сборка и `all_qmllint` работают). Можно начинать `G03`–`G06`.
+**Следующее действие:** `G04`, `G05`, `G06` слиты в `main`. **`G10` (`Движок задач`) переведена в `ready`** (зависимости `G04, G05, G06` выполнены). `G03` (`Визуальная основа`) также `ready` — завершает Рубеж B.
 
 | ID | Статус | Ветка / исполнитель | База SHA | PR / коммит | Проверки | Блокер / следующее действие |
 |---|---|---|---|---|---|---|
@@ -11,11 +11,11 @@
 | G03 | ready | — | — | — | — | D2 принят; доноры: `GladTranslate@554764fe`, `GladOCR@d3c9d4fd` |
 | G04 | merged | `g04-workspace` / агент | `3e19986` | `906e432` (`b5ab55c`) | `cmake; ctest (3/3); all_qmllint (0 warnings); validate_docs.py (0/0)` | Локальное хранилище, блокировка, миграция v0→v1, безопасная корзина готовы |
 | G05 | merged | `g05-catalog` / агент | `f5fdd3d` | `29e85e6` (`828c35f`) | `cmake; ctest (5/5); all_qmllint (0 warnings); validate_docs.py (0/0)` | Декларативный каталог, валидация профилей v1, ревизии, `DeclarativeAdapter` готовы |
-| G06 | ready | — | — | — | — | D4 принят, `Qt Multimedia` установлен; готово к старту |
+| G06 | merged | `g06-media` / агент | `e579f91` | `8133764` (`0f2d76e`) | `cmake; ctest (6/6); all_qmllint (0 warnings); validate_docs.py (0/0)` | Медиа-конвейер (`MediaInspector`, `AtomicMediaFile`, `ThumbnailPool`, `MediaStore`, `FileReveal`) готов |
 | G07 | waiting | — | — | — | — | Ждёт G03, G04 |
 | G08 | waiting | — | — | — | — | Ждёт G03, G04, G06 |
 | G09 | waiting | — | — | — | — | Ждёт G03, G05 (D2 принят для `SecretStore`) |
-| G10 | waiting | — | — | — | — | Ждёт G04, G05, G06 |
+| G10 | ready | — | — | — | — | Зависимости G04, G05, G06 merged; готово к старту |
 | G11 | waiting | — | — | — | — | Ждёт G03, G04, G06 (`Qt Multimedia` установлен) |
 | G12 | waiting | — | — | — | — | Ждёт G07–G11 (D6 закрыт) |
 | G13 | waiting | — | — | — | — | Ждёт G12; контракт KodikRouter и ручные платные тесты владельцем по D3 |
@@ -35,3 +35,4 @@
 | 2026-12-29 | G02 | Каркас CMake/C++20/Qt 6.10.3, DTO и 7 портов домена, `FakeClock`/`FakeTransport`/`TempDirGuard`, `test_foundation` + `test_app_smoke`, `all_qmllint`; `G02` → `merged`, `G03–G06` → `ready` | `0eacb84` (`e035e99`) |
 | 2026-12-29 | G04 | Доменные правила `WorkspaceOrdering`/`PathSafety`, `gladmediagen_storage` (`WorkspaceStore`, `ChatStore`, `ProjectLock`, `AtomicJson`, `StorageMigration`, `SystemTrashBackend`), фикстуры v0 и `test_storage` с межпроцессным lock-хелпером; `G04` → `merged` | `906e432` (`b5ab55c`) |
 | 2026-12-29 | G05 | `gladmediagen_catalog` (`ProfileValidator`, `ModelCatalog`, `DeclarativeAdapter`), `test_catalog` + `test_catalog_contracts`; `G05` → `merged` | `29e85e6` (`828c35f`) |
+| 2026-12-29 | G06 | `gladmediagen_media` (`MediaInspector`, `AtomicMediaFile`, `ThumbnailPool`, `FileReveal`, `MediaStore`), синтетические фикстуры и `test_media`; `G06` → `merged`, `G10` → `ready` | `8133764` (`0f2d76e`) |
