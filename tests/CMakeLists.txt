@@ -239,7 +239,36 @@ target_compile_definitions(test_offline_resilience PRIVATE
 add_dependencies(test_offline_resilience gladmediagen)
 add_test(NAME test_offline_resilience COMMAND test_offline_resilience)
 
-set_tests_properties(test_foundation test_app_smoke test_storage test_catalog test_catalog_contracts test_media test_job_state_machine test_job_engine test_visual_base test_workspace_ui test_prompt_tag_parser test_composer_ui test_secret_store test_settings_inspector test_history_ui test_offline_e2e test_offline_resilience PROPERTIES
+qt_add_executable(test_http_transport
+    integration/http/test_http_transport.cpp
+)
+target_link_libraries(test_http_transport PRIVATE
+    Qt6::Test
+    Qt6::Network
+    Qt6::Concurrent
+    gladmediagen_http
+    gladmediagen_config
+    gladmediagen_test_support
+)
+add_test(NAME test_http_transport COMMAND test_http_transport)
+
+qt_add_executable(test_kodikrouter_contracts
+    contracts/kodikrouter/test_kodikrouter_contracts.cpp
+)
+target_link_libraries(test_kodikrouter_contracts PRIVATE
+    Qt6::Test
+    gladmediagen_jobs
+    gladmediagen_catalog
+    gladmediagen_config
+    gladmediagen_test_support
+)
+target_compile_definitions(test_kodikrouter_contracts PRIVATE
+    KODIKROUTER_PROFILES_DIR="${CMAKE_SOURCE_DIR}/profiles/kodikrouter"
+    MEDIA_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/media"
+)
+add_test(NAME test_kodikrouter_contracts COMMAND test_kodikrouter_contracts)
+
+set_tests_properties(test_foundation test_app_smoke test_storage test_catalog test_catalog_contracts test_media test_job_state_machine test_job_engine test_visual_base test_workspace_ui test_prompt_tag_parser test_composer_ui test_secret_store test_settings_inspector test_history_ui test_offline_e2e test_offline_resilience test_http_transport test_kodikrouter_contracts PROPERTIES
     TIMEOUT 120
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )
