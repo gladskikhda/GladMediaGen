@@ -1,0 +1,322 @@
+#include <QDir>
+#include <QFile>
+#include <QProcess>
+#include <QRegularExpression>
+#include <QSignalSpy>
+#include <QTest>
+#include <QUrl>
+
+#include "DeterministicIdGenerator.h"
+#include "FakeClock.h"
+#include "TempDirGuard.h"
+#include "media/MediaStore.h"
+#include "presentation/composer/ComposerViewModel.h"
+#include "storage/ChatStore.h"
+#include "storage/WorkspaceStore.h"
+
+using namespace gladmediagen;
+
+namespace {
+
+QString fixturePath(const QString &name)
+{
+    return QDir(QString::fromUtf8(MEDIA_FIXTURES_DIR)).filePath(name);
+}
+
+bool waitForImports(presentation::ComposerViewModel &vm, int timeoutMs = 5000)
+{
+    return QTest::qWaitFor([&vm]() { return vm.activeImportCount() == 0; }, timeoutMs);
+}
+
+}  // namespace
+
+class TestComposerUi : public QObject {
+    Q_OBJECT
+
+private slots:
+    void testDisabledWithoutActiveChat()
+    {
+        testsupport::TempDirGuard tmp;
+        QVERIFY(tmp.isValid());
+        testsupport::FakeClock clock;
+        testsupport::DeterministicIdGenerator ids(QStringLiteral("c"));
+        storage::WorkspaceStore ws(tmp.filePath(QStringLiteral("app")), clock, ids);
+        storage::ChatStore cs(ws, clock);
+        media::MediaStore ms(ws, ids, tmp.filePath(QStringLiteral("thumbs")));
+        presentation::ComposerViewModel vm(ws, cs, ms, ids);
+
+        QVERIFY(!vm.canEdit());
+        QVERIFY(!vm.canSubmit());
+        vm.setPrompt(QStringLiteral("Should be ignored"));
+        QVERIFY(vm.prompt().isEmpty());
+    }
+
+    void testTenImagesVideoAudioGroupingAndStableCounters()
+    {
+        testsupport::TempDirGuard tmp;
+        QVERIFY(tmp.isValid());
+        testsupport::FakeClock clock;
+        testsupport::DeterministicIdGenerator ids(QStringLiteral("mix"));
+        storage::WorkspaceStore ws(tmp.filePath(QStringLiteral("app")), clock, ids);
+        storage::ChatStore cs(ws, clock);
+        media::MediaStore ms(ws, ids, tmp.filePath(QStringLiteral("thumbs")));
+        presentation::ComposerViewModel vm(ws, cs, ms, ids);
+
+        const auto proj = ws.createProject(tmp.filePath(QStringLiteral("Projects")), QStringLiteral("Mix"));
+        QVERIFY(proj.ok());
+        const auto chat = ws.createChat(proj.value().id, QStringLiteral("Main"));
+        QVERIFY(chat.ok());
+        vm.setActiveChat(chat.value().id);
+        QVERIFY(vm.canEdit());
+
+        QStringList files;
+        for (int i = 0; i < 10; ++i)
+            files.append(fixturePath(QStringLiteral("sample.png")));
+        files.append(fixturePath(QStringLiteral("sample.mp4")));
+        files.append(fixturePath(QStringLiteral("sample.wav")));
+        vm.attachFiles(files);
+        QVERIFY(waitForImports(vm, 10000));
+
+        QCOMPARE(vm.imageAttachments().size(), 10);
+        QCOMPARE(vm.videoAttachments().size(), 1);
+        QCOMPARE(vm.audioAttachments().size(), 1);
+        QCOMPARE(vm.imageAttachments().first().toMap().value(QStringLiteral("tag")).toString(),
+                 QStringLiteral("@image1"));
+        QCOMPARE(vm.imageAttachments().last().toMap().value(QStringLiteral("tag")).toString(),
+                 QStringLiteral("@image10"));
+        QCOMPARE(vm.videoAttachments().first().toMap().value(QStringLiteral("tag")).toString(),
+                 QStringLiteral("@video1"));
+        QCOMPARE(vm.audioAttachments().first().toMap().value(QStringLiteral("tag")).toString(),
+                 QStringLiteral("@audio1"));
+
+        vm.setPrompt(QStringLiteral("Combine @image1 and @image10 with @video1 and @audio1"));
+        QVERIFY(vm.canSubmit());
+
+        // Delete @image1 -> @image10 must remain untouched; broken tag blocks submit.
+        QVERIFY(vm.removeAttachment(QStringLiteral("@image1")));
+        QCOMPARE(vm.imageAttachments().size(), 9);
+        QCOMPARE(vm.imageAttachments().last().toMap().value(QStringLiteral("tag")).toString(),
+                 QStringLiteral("@image10"));
+        QCOMPARE(vm.brokenTags(), (QStringList{QStringLiteral("@image1")}));
+        QVERIFY(!vm.canSubmit());
+
+        // Next imported image must receive @image11 (monotonic counter).
+        vm.attachFiles({fixturePath(QStringLiteral("sample.png"))});
+        QVERIFY(waitForImports(vm));
+        QCOMPARE(vm.imageAttachments().last().toMap().value(QStringLiteral("tag")).toString(),
+                 QStringLiteral("@image11"));
+
+        // Removing broken @image1 fixes validation without touching @image10.
+        vm.removeBrokenTagFromPrompt(QStringLiteral("@image1"));
+        QVERIFY(vm.brokenTags().isEmpty());
+        QVERIFY(vm.prompt().contains(QStringLiteral("@image10")));
+        QVERIFY(vm.canSubmit());
+
+        // Explicit First/Last frame role assignment stays unique.
+        QVERIFY(vm.setAttachmentRole(QStringLiteral("@image2"), QStringLiteral("first_frame")));
+        QVERIFY(vm.setAttachmentRole(QStringLiteral("@image3"), QStringLiteral("first_frame")));
+        int firstCount = 0;
+        for (const auto &v : vm.imageAttachments()) {
+            if (v.toMap().value(QStringLiteral("role")).toString() == QLatin1String("first_frame"))
+                ++firstCount;
+        }
+        QCOMPARE(firstCount, 1);
+    }
+
+    void testAutosaveSwitchRestartAndConflictSafety()
+    {
+        testsupport::TempDirGuard tmp;
+        QVERIFY(tmp.isValid());
+        const QString appData = tmp.filePath(QStringLiteral("app"));
+        const QString root = tmp.filePath(QStringLiteral("Projects"));
+        const QString thumbs = tmp.filePath(QStringLiteral("thumbs"));
+
+        QString chat1Id;
+        QString chat2Id;
+        {
+            testsupport::FakeClock clock;
+            testsupport::DeterministicIdGenerator ids(QStringLiteral("save"));
+            storage::WorkspaceStore ws(appData, clock, ids);
+            storage::ChatStore cs(ws, clock);
+            media::MediaStore ms(ws, ids, thumbs);
+            presentation::ComposerViewModel vm(ws, cs, ms, ids);
+            vm.setAutosaveIntervalMs(50);
+
+            const auto p = ws.createProject(root, QStringLiteral("Drafts"));
+            QVERIFY(p.ok());
+            chat1Id = ws.createChat(p.value().id, QStringLiteral("C1")).value().id;
+            chat2Id = ws.createChat(p.value().id, QStringLiteral("C2")).value().id;
+
+            vm.setActiveChat(chat1Id);
+            vm.setPrompt(QStringLiteral("Draft one"));
+            vm.attachFiles({fixturePath(QStringLiteral("sample.png"))});
+            QVERIFY(waitForImports(vm));
+
+            // Switch chat -> must flush dirty draft immediately.
+            vm.setActiveChat(chat2Id);
+            vm.setPrompt(QStringLiteral("Draft two"));
+            QTest::qWait(120);  // autosave triggers
+            QVERIFY(!vm.dirty());
+        }
+
+        // Restart and verify both drafts restored cleanly.
+        {
+            testsupport::FakeClock clock;
+            testsupport::DeterministicIdGenerator ids(QStringLiteral("save2"));
+            storage::WorkspaceStore ws(appData, clock, ids);
+            storage::ChatStore cs(ws, clock);
+            media::MediaStore ms(ws, ids, thumbs);
+            presentation::ComposerViewModel vm(ws, cs, ms, ids);
+
+            vm.setActiveChat(chat1Id);
+            QCOMPARE(vm.prompt(), QStringLiteral("Draft one"));
+            QCOMPARE(vm.imageAttachments().size(), 1);
+            QCOMPARE(vm.imageAttachments().first().toMap().value(QStringLiteral("missing")).toBool(), false);
+
+            // Simulate external newer revision on disk -> conflict must NOT overwrite newer text.
+            domain::Draft newer = vm.currentDraft();
+            newer.prompt = QStringLiteral("External newer text");
+            const auto saved = cs.saveDraft(chat1Id, newer.revision, newer);
+            QVERIFY(saved.ok());
+
+            vm.setPrompt(QStringLiteral("Stale local edit"));
+            QVERIFY(!vm.flushDraft());
+            QVERIFY(vm.hasConflict());
+            QCOMPARE(cs.loadDraft(chat1Id).value().prompt, QStringLiteral("External newer text"));
+
+            // Reload recovers newer text cleanly.
+            vm.reloadFromDisk();
+            QVERIFY(!vm.hasConflict());
+            QCOMPARE(vm.prompt(), QStringLiteral("External newer text"));
+
+            vm.setActiveChat(chat2Id);
+            QCOMPARE(vm.prompt(), QStringLiteral("Draft two"));
+        }
+    }
+
+    void testCorruptedImportReportsPerFileError()
+    {
+        testsupport::TempDirGuard tmp;
+        QVERIFY(tmp.isValid());
+        testsupport::FakeClock clock;
+        testsupport::DeterministicIdGenerator ids(QStringLiteral("err"));
+        storage::WorkspaceStore ws(tmp.filePath(QStringLiteral("app")), clock, ids);
+        storage::ChatStore cs(ws, clock);
+        media::MediaStore ms(ws, ids, tmp.filePath(QStringLiteral("thumbs")));
+        presentation::ComposerViewModel vm(ws, cs, ms, ids);
+
+        const auto p = ws.createProject(tmp.filePath(QStringLiteral("P")), QStringLiteral("Err"));
+        const auto c = ws.createChat(p.value().id, QStringLiteral("C"));
+        vm.setActiveChat(c.value().id);
+
+        vm.attachFiles({fixturePath(QStringLiteral("corrupted.png"))});
+        QVERIFY(waitForImports(vm));
+        QVERIFY(vm.imageAttachments().isEmpty());
+        QCOMPARE(vm.importErrors().size(), 1);
+        QCOMPARE(vm.importErrors().first().toMap().value(QStringLiteral("fileName")).toString(),
+                 QStringLiteral("corrupted.png"));
+
+        vm.dismissImportError(vm.importErrors().first().toMap().value(QStringLiteral("id")).toString());
+        QVERIFY(vm.importErrors().isEmpty());
+    }
+
+    void testSafeRerunR04ConfirmationMissingModelAndMissingFile()
+    {
+        testsupport::TempDirGuard tmp;
+        QVERIFY(tmp.isValid());
+        testsupport::FakeClock clock;
+        testsupport::DeterministicIdGenerator ids(QStringLiteral("rr"));
+        storage::WorkspaceStore ws(tmp.filePath(QStringLiteral("app")), clock, ids);
+        storage::ChatStore cs(ws, clock);
+        media::MediaStore ms(ws, ids, tmp.filePath(QStringLiteral("thumbs")));
+        presentation::ComposerViewModel vm(ws, cs, ms, ids);
+        vm.setModelAvailabilityChecker([](const QString &, const QString &modelId) {
+            return modelId != QLatin1String("removed-model");
+        });
+
+        const auto p = ws.createProject(tmp.filePath(QStringLiteral("P")), QStringLiteral("Rerun"));
+        const auto c = ws.createChat(p.value().id, QStringLiteral("C"));
+        vm.setActiveChat(c.value().id);
+        vm.setPrompt(QStringLiteral("Keep me"));
+        QSignalSpy confirmSpy(&vm, &presentation::ComposerViewModel::rerunConfirmationRequested);
+
+        domain::RequestSnapshot snap;
+        snap.requestId = QStringLiteral("req-1");
+        snap.chatId = c.value().id;
+        snap.prompt = QStringLiteral("Old prompt with @image1");
+        snap.providerId = QStringLiteral("prov");
+        snap.modelId = QStringLiteral("removed-model");
+        snap.mode = QStringLiteral("text-to-image");
+        snap.bindings.append({QStringLiteral("@image1"), QStringLiteral("missing-asset"), domain::InputRole::Reference});
+        domain::Asset missingAsset;
+        missingAsset.id = QStringLiteral("missing-asset");
+        missingAsset.kind = domain::AssetKind::Image;
+        missingAsset.relPath = QStringLiteral("assets/missing-asset.png");
+        missingAsset.originalName = QStringLiteral("gone.png");
+        snap.assets.append(missingAsset);
+
+        const QVariantMap prep = vm.prepareRerunFromSnapshot(snap);
+        QVERIFY(prep.value(QStringLiteral("ok")).toBool());
+        QVERIFY(prep.value(QStringLiteral("needsConfirmation")).toBool());
+        QCOMPARE(confirmSpy.count(), 1);
+        QCOMPARE(prep.value(QStringLiteral("missingFiles")).toStringList(), (QStringList{QStringLiteral("gone.png")}));
+        QVERIFY(!prep.value(QStringLiteral("missingModel")).toString().isEmpty());
+
+        // Cancel / Esc keeps existing draft completely untouched.
+        vm.cancelPendingRerun();
+        QCOMPARE(vm.prompt(), QStringLiteral("Keep me"));
+        QVERIFY(vm.imageAttachments().isEmpty());
+
+        // Apply replaces draft atomically but blocks submit due to missing model & file.
+        vm.prepareRerunFromSnapshot(snap);
+        QVERIFY(vm.applyPendingRerun());
+        QCOMPARE(vm.prompt(), QStringLiteral("Old prompt with @image1"));
+        QCOMPARE(vm.selectedModelId(), QStringLiteral("removed-model"));
+        QVERIFY(!vm.missingModelError().isEmpty());
+        QCOMPARE(vm.missingAttachments().size(), 1);
+        QVERIFY(!vm.canSubmit());
+    }
+
+    void testComposerQmlAuditAndSmokeLaunch()
+    {
+        const QString qmlRoot = QString::fromUtf8(QML_SOURCE_DIR);
+        const QStringList files = {
+            QDir(qmlRoot).filePath(QStringLiteral("Composer/AttachmentCard.qml")),
+            QDir(qmlRoot).filePath(QStringLiteral("Composer/ComposerPanel.qml")),
+        };
+        static const QRegularExpression hexColorRe(QStringLiteral("#[0-9a-fA-F]{3,8}\\b"));
+        static const QRegularExpression directFsRe(QStringLiteral("\\b(FolderListModel|XMLHttpRequest|FileIO)\\b"));
+        for (const QString &path : files) {
+            QFile f(path);
+            QVERIFY2(f.open(QIODevice::ReadOnly), qPrintable(path));
+            const QString text = QString::fromUtf8(f.readAll());
+            QVERIFY2(!hexColorRe.match(text).hasMatch(), qPrintable(path));
+            QVERIFY2(!directFsRe.match(text).hasMatch(), qPrintable(path));
+        }
+
+        testsupport::TempDirGuard tmp;
+        QVERIFY(tmp.isValid());
+        const QString appBin = QString::fromUtf8(APP_BINARY_PATH);
+        for (const QString &theme : {QStringLiteral("light"), QStringLiteral("dark")}) {
+            QProcess proc;
+            QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+            env.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("offscreen"));
+            proc.setProcessEnvironment(env);
+            proc.start(appBin, {
+                QStringLiteral("--smoke-exit"),
+                QStringLiteral("--theme"), theme,
+                QStringLiteral("--data-dir"), tmp.filePath(QStringLiteral("smoke_") + theme),
+            });
+            QVERIFY(proc.waitForStarted(5000));
+            QVERIFY(proc.waitForFinished(10000));
+            const QString stderrOut = QString::fromUtf8(proc.readAllStandardError());
+            QCOMPARE(proc.exitCode(), 0);
+            QVERIFY2(!stderrOut.contains(QStringLiteral("QQmlApplicationEngine failed")), qPrintable(stderrOut));
+            QVERIFY2(!stderrOut.contains(QStringLiteral("ReferenceError")), qPrintable(stderrOut));
+            QVERIFY2(!stderrOut.contains(QStringLiteral("TypeError")), qPrintable(stderrOut));
+        }
+    }
+};
+
+QTEST_MAIN(TestComposerUi)
+#include "test_composer_ui.moc"

@@ -122,9 +122,13 @@ qt_add_library(gladmediagen_presentation STATIC
     presentation/workspace/WorkspaceTreeModel.cpp
     presentation/workspace/WorkspaceViewModel.h
     presentation/workspace/WorkspaceViewModel.cpp
+    presentation/composer/PromptTagParser.h
+    presentation/composer/PromptTagParser.cpp
+    presentation/composer/ComposerViewModel.h
+    presentation/composer/ComposerViewModel.cpp
 )
 target_include_directories(gladmediagen_presentation PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(gladmediagen_presentation PUBLIC gladmediagen_app gladmediagen_storage Qt6::Core Qt6::Gui Qt6::Qml)
+target_link_libraries(gladmediagen_presentation PUBLIC gladmediagen_app gladmediagen_storage gladmediagen_media Qt6::Core Qt6::Gui Qt6::Qml Qt6::Concurrent)
 
 qt_add_executable(gladmediagen
     main.cpp
@@ -159,6 +163,8 @@ set(GLADMEDIAGEN_QML_FILES
     qml/Common/SettingsFooter.qml
     qml/Common/SettingsSurface.qml
     qml/Common/SettingsTabBar.qml
+    qml/Composer/AttachmentCard.qml
+    qml/Composer/ComposerPanel.qml
     qml/Settings/SettingsSectionNav.qml
     qml/Workspace/CreateProjectDialog.qml
     qml/Workspace/NamePromptDialog.qml
