@@ -262,6 +262,8 @@ qt_add_qml_module(gladmediagen
     QML_FILES ${GLADMEDIAGEN_QML_FILES}
 )
 
+option(GLADMEDIAGEN_MACOS_APP_BUNDLE "Build macOS .app bundle" OFF)
+
 target_link_libraries(gladmediagen PRIVATE
     gladmediagen_composition
     gladmediagen_presentation
@@ -276,3 +278,18 @@ target_link_libraries(gladmediagen PRIVATE
     Qt6::Multimedia
     Qt6::Svg
 )
+
+if(APPLE AND GLADMEDIAGEN_MACOS_APP_BUNDLE)
+    set_target_properties(gladmediagen PROPERTIES
+        MACOSX_BUNDLE TRUE
+        OUTPUT_NAME "GladMediaGen"
+        MACOSX_BUNDLE_BUNDLE_NAME "GladMediaGen"
+        MACOSX_BUNDLE_GUI_IDENTIFIER "org.gladmediagen.app"
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+        MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
+    )
+elseif(WIN32)
+    set_target_properties(gladmediagen PROPERTIES
+        WIN32_EXECUTABLE TRUE
+    )
+endif()

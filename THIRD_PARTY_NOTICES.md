@@ -15,4 +15,7 @@
 | `src/config/SecretStore.{h,cpp}`, `SecretStore_{mac,win,linux}.cpp` | `https://github.com/gladskikhda/GladTranslate@554764fee59463bf70e86decc3e4685e2943bb5e` (`src/config/SecretStore*`) | GNU GPL v3.0 | Namespace `gladmediagen::config`, service ID `org.gladmediagen.app` / `GladMediaGen:`, добавлен `IBackend` для тестов и флаг `isSessionOnly` | `LICENSE` |
 | `src/qml/History/ImageViewerDialog.qml` | `https://github.com/gladskikhda/GladOCR@d3c9d4fdba4748b512d29a958222168f8eacbb95` (`src/qml/MainWindow/ImagePreview.qml`) | GNU GPL v3.0 | Удалены OCR-оверлеи; логика масштабирования/панорамирования (`zoom`, `panX/Y`, `clampPan`) адаптирована в модальный просмотрщик результата | `LICENSE` |
 
+| Qt 6.10.3 Runtime (Core, Gui, Widgets, Network, Concurrent, Qml, Quick, QuickControls2, QuickDialogs2, QuickEffects, ShaderTools, Svg, DBus on Linux) | `https://www.qt.io` (поставляется в бандле через `macdeployqt` / `windeployqt` / системные библиотеки Linux) | GNU LGPL v3.0 / GPL v3.0 | Динамическая линковка без модификаций (совместимо с GNU GPL v3.0 проекта) | `LICENSE` / уведомления Qt в бандле |
+| Qt Multimedia 6.10.3 и системный медиа-бэкенд (AVFoundation / WMF / FFmpeg) | `https://www.qt.io`, `https://ffmpeg.org` (при использовании FFmpeg backend) | GNU LGPL v3.0 / LGPL v2.1+ | Динамическая линковка; воспроизведение запускается только по явному действию пользователя | `LICENSE` / уведомления Qt в бандле |
+
 Правила: сохранять copyright и лицензионные заголовки; не удалять `LICENSE` и уведомления; обновлять таблицу при каждом переносе.
