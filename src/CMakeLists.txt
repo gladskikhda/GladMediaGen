@@ -150,6 +150,10 @@ qt_add_library(gladmediagen_presentation STATIC
     presentation/catalog/CatalogViewModel.cpp
     presentation/catalog/InspectorViewModel.h
     presentation/catalog/InspectorViewModel.cpp
+    presentation/history/HistoryListModel.h
+    presentation/history/HistoryListModel.cpp
+    presentation/history/HistoryViewModel.h
+    presentation/history/HistoryViewModel.cpp
 )
 target_include_directories(gladmediagen_presentation PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(gladmediagen_presentation PUBLIC
@@ -199,6 +203,10 @@ set(GLADMEDIAGEN_QML_FILES
     qml/Common/SettingsTabBar.qml
     qml/Composer/AttachmentCard.qml
     qml/Composer/ComposerPanel.qml
+    qml/History/HistoryEntryCard.qml
+    qml/History/HistoryPanel.qml
+    qml/History/ImageViewerDialog.qml
+    qml/History/VideoAudioPlayer.qml
     qml/Inspector/InspectorPanel.qml
     qml/Settings/InterfaceSection.qml
     qml/Settings/ModelsSection.qml
@@ -237,5 +245,6 @@ target_link_libraries(gladmediagen PRIVATE
     Qt6::QuickControls2
     Qt6::QuickDialogs2
     Qt6::QuickEffects
+    Qt6::Multimedia
     Qt6::Svg
 )

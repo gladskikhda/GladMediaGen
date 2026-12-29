@@ -19,6 +19,7 @@
 #include "presentation/catalog/CatalogViewModel.h"
 #include "presentation/catalog/InspectorViewModel.h"
 #include "presentation/composer/ComposerViewModel.h"
+#include "presentation/history/HistoryViewModel.h"
 #include "presentation/workspace/WorkspaceViewModel.h"
 #include "storage/ChatStore.h"
 #include "storage/WorkspaceStore.h"
@@ -95,6 +96,8 @@ int main(int argc, char *argv[])
     gladmediagen::presentation::InspectorViewModel inspectorVm(catalogVm);
     gladmediagen::presentation::ComposerViewModel composerVm(
         workspaceStore, chatStore, mediaStore, context.idGenerator());
+    gladmediagen::presentation::HistoryViewModel historyVm(
+        workspaceStore, chatStore, mediaStore);
     gladmediagen::presentation::WindowPlacement windowPlacement;
 
     composerVm.setModelAvailabilityChecker([&catalogVm](const QString &providerId, const QString &modelId) {
@@ -136,10 +139,18 @@ int main(int argc, char *argv[])
         &workspaceVm,
         &gladmediagen::presentation::WorkspaceViewModel::selectionChanged,
         &composerVm,
-        [&workspaceVm, &composerVm]() {
+        [&workspaceVm, &composerVm, &historyVm]() {
             composerVm.setActiveChat(workspaceVm.selectedChatId());
+            historyVm.setActiveChat(workspaceVm.selectedChatId());
         });
     composerVm.setActiveChat(workspaceVm.selectedChatId());
+    historyVm.setActiveChat(workspaceVm.selectedChatId());
+
+    QObject::connect(
+        &historyVm,
+        &gladmediagen::presentation::HistoryViewModel::rerunRequested,
+        &composerVm,
+        &gladmediagen::presentation::ComposerViewModel::prepareRerunFromEntry);
 
     QObject::connect(
         &app,
@@ -162,6 +173,7 @@ int main(int argc, char *argv[])
     qmlRegisterSingletonInstance("GladMediaGen", 1, 0, "UiController", &uiController);
     qmlRegisterSingletonInstance("GladMediaGen", 1, 0, "Workspace", &workspaceVm);
     qmlRegisterSingletonInstance("GladMediaGen", 1, 0, "Composer", &composerVm);
+    qmlRegisterSingletonInstance("GladMediaGen", 1, 0, "History", &historyVm);
     qmlRegisterSingletonInstance("GladMediaGen", 1, 0, "Catalog", &catalogVm);
     qmlRegisterSingletonInstance("GladMediaGen", 1, 0, "Inspector", &inspectorVm);
     qmlRegisterSingletonInstance("GladMediaGen", 1, 0, "WindowPlacement", &windowPlacement);

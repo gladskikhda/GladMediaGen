@@ -194,7 +194,25 @@ target_compile_definitions(test_settings_inspector PRIVATE
 add_dependencies(test_settings_inspector gladmediagen)
 add_test(NAME test_settings_inspector COMMAND test_settings_inspector)
 
-set_tests_properties(test_foundation test_app_smoke test_storage test_catalog test_catalog_contracts test_media test_job_state_machine test_job_engine test_visual_base test_workspace_ui test_prompt_tag_parser test_composer_ui test_secret_store test_settings_inspector PROPERTIES
+qt_add_executable(test_history_ui
+    qml/history/test_history_ui.cpp
+)
+target_link_libraries(test_history_ui PRIVATE
+    Qt6::Test
+    gladmediagen_presentation
+    gladmediagen_storage
+    gladmediagen_media
+    gladmediagen_test_support
+)
+target_compile_definitions(test_history_ui PRIVATE
+    MEDIA_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/media"
+    QML_SOURCE_DIR="${CMAKE_SOURCE_DIR}/src/qml"
+    APP_BINARY_PATH="$<TARGET_FILE:gladmediagen>"
+)
+add_dependencies(test_history_ui gladmediagen)
+add_test(NAME test_history_ui COMMAND test_history_ui)
+
+set_tests_properties(test_foundation test_app_smoke test_storage test_catalog test_catalog_contracts test_media test_job_state_machine test_job_engine test_visual_base test_workspace_ui test_prompt_tag_parser test_composer_ui test_secret_store test_settings_inspector test_history_ui PROPERTIES
     TIMEOUT 120
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )

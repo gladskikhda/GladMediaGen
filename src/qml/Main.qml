@@ -8,6 +8,7 @@ import GladMediaGen
 
 import "Common"
 import "Composer"
+import "History"
 import "Inspector"
 import "MainWindow"
 import "Settings"
@@ -208,95 +209,9 @@ ApplicationWindow {
                 SplitView.minimumHeight: 200
                 color: Theme.background
 
-                ColumnLayout {
+                HistoryPanel {
                     anchors.fill: parent
-                    anchors.margins: Theme.spacingMedium
-                    spacing: Theme.spacing
-
-                    LLOLabel {
-                        text: qsTr("История чата")
-                        font: Theme.captionUpper
-                        color: Theme.textSecondary
-                        Accessible.name: text
-                    }
-
-                    Rectangle {
-                        Layout.fillWidth: true
-                        visible: Workspace.selectedProjectReadOnly
-                        color: Theme.warningBg
-                        radius: Theme.radius
-                        implicitHeight: roLabel.implicitHeight + Theme.spacing * 2
-
-                        LLOLabel {
-                            id: roLabel
-                            anchors.fill: parent
-                            anchors.margins: Theme.spacing
-                            text: Workspace.readOnlyBannerText
-                            font: Theme.caption
-                            color: Theme.textPrimary
-                            wrapMode: Text.WrapAnywhere
-                            Accessible.name: text
-                        }
-                    }
-
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        visible: Workspace.hasProjects && Workspace.selectedProjectId.length > 0 && !Workspace.hasActiveChat
-                        spacing: Theme.spacing
-
-                        LLOLabel {
-                            Layout.fillWidth: true
-                            text: qsTr("В выбранном проекте нет активного чата. Создайте чат, чтобы начать работу.")
-                            color: Theme.textSecondary
-                            wrapMode: Text.WordWrap
-                            Accessible.name: text
-                        }
-
-                        LLOButton {
-                            emphasis: true
-                            text: qsTr("Создать чат")
-                            enabled: !Workspace.selectedProjectReadOnly
-                            activeFocusOnTab: true
-                            Accessible.name: text
-                            onClicked: workspacePanel.openCreateChatDialog(Workspace.selectedProjectId)
-                        }
-                    }
-
-                    LLOLabel {
-                        Layout.fillWidth: true
-                        visible: Workspace.hasActiveChat
-                        text: qsTr("Запросы и результаты появятся здесь (офлайн-каркас G03/G07)")
-                        color: Theme.textSecondary
-                        wrapMode: Text.WordWrap
-                        Accessible.name: text
-                    }
-
-                    RowLayout {
-                        visible: Workspace.hasActiveChat
-                        spacing: Theme.spacingSmall
-
-                        LLOButton {
-                            subtle: true
-                            text: qsTr("Показать в папке")
-                            activeFocusOnTab: true
-                            Accessible.name: text
-                        }
-                        LLOButton {
-                            subtle: true
-                            text: qsTr("Сохранить как…")
-                            activeFocusOnTab: true
-                            Accessible.name: text
-                        }
-                        LLOButton {
-                            subtle: true
-                            text: qsTr("Повторить")
-                            activeFocusOnTab: true
-                            Accessible.name: text
-                            onClicked: rerunConfirmDialog.open()
-                        }
-                    }
-
-                    Item { Layout.fillHeight: true }
+                    onCreateChatRequested: workspacePanel.openCreateChatDialog(Workspace.selectedProjectId)
                 }
             }
 
