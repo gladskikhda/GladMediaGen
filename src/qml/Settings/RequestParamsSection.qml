@@ -1,0 +1,120 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+import GladMediaGen
+
+import "../Common"
+
+Item {
+    id: root
+
+    property string previewText: ""
+    property string previewError: ""
+
+    function generatePreview() {
+        previewError = ""
+        previewText = ""
+        if (Inspector.selectedProviderId.length === 0 || Inspector.selectedModelId.length === 0) {
+            previewError = qsTr("Выберите активную модель в инспекторе.")
+            return
+        }
+        const res = Catalog.buildRequestPreview(
+            Inspector.selectedProviderId,
+            Inspector.selectedModelId,
+            Inspector.selectedMode,
+            Inspector.filteredVisibleValues(),
+            samplePromptField.text)
+        if (!res.ok) {
+            previewError = res.error !== undefined ? res.error : qsTr("Не удалось построить предпросмотр.")
+            return
+        }
+        let headerLines = ""
+        const hdrs = res.headers !== undefined ? res.headers : {}
+        for (const key in hdrs)
+            headerLines += key + ": " + hdrs[key] + "\n"
+        previewText = res.method + " " + res.url + "\n"
+                      + headerLines + "\n"
+                      + res.bodyJson
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: Theme.spacing
+
+        LLOLabel {
+            text: qsTr("Офлайн-предпросмотр запроса (без сети, секреты замаскированы, скрытые поля исключены)")
+            font: Theme.bodySmall
+            color: Theme.textSecondary
+            wrapMode: Text.WordWrap
+            Layout.fillWidth: true
+        }
+
+        LLOLabel {
+            text: Inspector.hasSelectedProfile
+                  ? qsTr("Активная модель: %1 / %2 (%3)").arg(Inspector.selectedProviderId, Inspector.selectedModelId, Inspector.selectedMode)
+                  : qsTr("Активная модель не выбрана")
+            font: Theme.caption
+            color: Theme.textMuted
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spacingSmall
+
+            TextField {
+                id: samplePromptField
+                Layout.fillWidth: true
+                placeholderText: qsTr("Тестовый промпт для предпросмотра")
+                text: qsTr("Пример запроса")
+                activeFocusOnTab: true
+                Accessible.name: qsTr("Тестовый промпт для предпросмотра")
+                background: Rectangle {
+                    radius: Theme.controlRadius
+                    color: Theme.surfaceAlt
+                    border.color: samplePromptField.activeFocus ? Theme.cardAccent : Theme.border
+                    border.width: 1
+                }
+            }
+
+            LLOButton {
+                emphasis: true
+                text: qsTr("Построить предпросмотр")
+                activeFocusOnTab: true
+                Accessible.name: text
+                onClicked: root.generatePreview()
+            }
+        }
+
+        LLOLabel {
+            Layout.fillWidth: true
+            visible: root.previewError.length > 0
+            text: root.previewError
+            font: Theme.caption
+            color: Theme.error
+            wrapMode: Text.WordWrap
+        }
+
+        ScrollView {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+
+            TextArea {
+                readOnly: true
+                text: root.previewText
+                font: Theme.monoSmall
+                color: Theme.textPrimary
+                wrapMode: TextArea.Wrap
+                Accessible.name: qsTr("Предпросмотр HTTP запроса без секретов")
+                background: Rectangle {
+                    radius: Theme.controlRadius
+                    color: Theme.surfaceSunken
+                    border.color: Theme.divider
+                    border.width: 1
+                }
+            }
+        }
+    }
+}

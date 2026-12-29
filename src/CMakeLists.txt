@@ -111,6 +111,26 @@ add_library(gladmediagen_app STATIC
 target_include_directories(gladmediagen_app PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(gladmediagen_app PUBLIC gladmediagen_domain Qt6::Core)
 
+qt_add_library(gladmediagen_config STATIC
+    config/SecretStore.h
+    config/SecretStore.cpp
+)
+target_include_directories(gladmediagen_config PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(gladmediagen_config PUBLIC Qt6::Core)
+
+if(WIN32)
+    target_sources(gladmediagen_config PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/config/SecretStore_win.cpp")
+    target_link_libraries(gladmediagen_config PRIVATE advapi32)
+elseif(APPLE)
+    target_sources(gladmediagen_config PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/config/SecretStore_mac.cpp")
+    find_library(SECURITY_FRAMEWORK Security REQUIRED)
+    find_library(COREFOUNDATION_FRAMEWORK CoreFoundation REQUIRED)
+    target_link_libraries(gladmediagen_config PRIVATE ${SECURITY_FRAMEWORK} ${COREFOUNDATION_FRAMEWORK})
+else()
+    target_sources(gladmediagen_config PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/config/SecretStore_linux.cpp")
+    target_link_libraries(gladmediagen_config PRIVATE Qt6::DBus)
+endif()
+
 qt_add_library(gladmediagen_presentation STATIC
     presentation/AppShellViewModel.h
     presentation/AppShellViewModel.cpp
@@ -126,9 +146,23 @@ qt_add_library(gladmediagen_presentation STATIC
     presentation/composer/PromptTagParser.cpp
     presentation/composer/ComposerViewModel.h
     presentation/composer/ComposerViewModel.cpp
+    presentation/catalog/CatalogViewModel.h
+    presentation/catalog/CatalogViewModel.cpp
+    presentation/catalog/InspectorViewModel.h
+    presentation/catalog/InspectorViewModel.cpp
 )
 target_include_directories(gladmediagen_presentation PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(gladmediagen_presentation PUBLIC gladmediagen_app gladmediagen_storage gladmediagen_media Qt6::Core Qt6::Gui Qt6::Qml Qt6::Concurrent)
+target_link_libraries(gladmediagen_presentation PUBLIC
+    gladmediagen_app
+    gladmediagen_storage
+    gladmediagen_media
+    gladmediagen_catalog
+    gladmediagen_config
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Qml
+    Qt6::Concurrent
+)
 
 qt_add_executable(gladmediagen
     main.cpp
@@ -165,7 +199,13 @@ set(GLADMEDIAGEN_QML_FILES
     qml/Common/SettingsTabBar.qml
     qml/Composer/AttachmentCard.qml
     qml/Composer/ComposerPanel.qml
+    qml/Inspector/InspectorPanel.qml
+    qml/Settings/InterfaceSection.qml
+    qml/Settings/ModelsSection.qml
+    qml/Settings/ProvidersSection.qml
+    qml/Settings/RequestParamsSection.qml
     qml/Settings/SettingsSectionNav.qml
+    qml/Settings/SettingsWindow.qml
     qml/Workspace/CreateProjectDialog.qml
     qml/Workspace/NamePromptDialog.qml
     qml/Workspace/TrashConfirmDialog.qml

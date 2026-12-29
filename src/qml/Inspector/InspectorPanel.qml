@@ -1,0 +1,279 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+import GladMediaGen
+
+import "../Common"
+
+Item {
+    id: root
+
+    signal openSettingsRequested()
+
+    function labelsFrom(items) {
+        const res = []
+        for (let i = 0; i < items.length; ++i)
+            res.push(items[i].label)
+        return res
+    }
+
+    function indexOfId(items, id) {
+        for (let i = 0; i < items.length; ++i) {
+            if (items[i].id === id)
+                return i
+        }
+        return -1
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+        anchors.margins: Theme.spacingMedium
+        spacing: Theme.spacing
+
+        LLOLabel {
+            text: qsTr("Генерация")
+            font: Theme.captionUpper
+            color: Theme.textSecondary
+            Accessible.name: text
+        }
+
+        // Empty state when no enabled profiles exist yet
+        ColumnLayout {
+            Layout.fillWidth: true
+            visible: Inspector.availableProviders.length === 0
+            spacing: Theme.spacingSmall
+
+            LLOLabel {
+                Layout.fillWidth: true
+                text: qsTr("Нет включённых моделей. Добавьте провайдера и профиль модели в настройках.")
+                font: Theme.bodySmall
+                color: Theme.textMuted
+                wrapMode: Text.WordWrap
+            }
+
+            LLOButton {
+                Layout.fillWidth: true
+                emphasis: true
+                text: qsTr("Открыть настройки…")
+                activeFocusOnTab: true
+                Accessible.name: text
+                onClicked: root.openSettingsRequested()
+            }
+        }
+
+        ScrollView {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: Inspector.availableProviders.length > 0
+            clip: true
+
+            ColumnLayout {
+                width: root.width - Theme.spacingMedium * 2
+                spacing: Theme.spacing
+
+                LLOLabel {
+                    text: qsTr("Провайдер")
+                    font: Theme.bodySmall
+                    color: Theme.textSecondary
+                }
+                LLOComboBox {
+                    Layout.fillWidth: true
+                    model: root.labelsFrom(Inspector.availableProviders)
+                    currentIndex: root.indexOfId(Inspector.availableProviders, Inspector.selectedProviderId)
+                    activeFocusOnTab: true
+                    Accessible.name: qsTr("Выбор провайдера")
+                    onActivated: (idx) => {
+                        if (idx >= 0 && idx < Inspector.availableProviders.length)
+                            Inspector.selectProvider(Inspector.availableProviders[idx].id)
+                    }
+                }
+
+                LLOLabel {
+                    text: qsTr("Модель")
+                    font: Theme.bodySmall
+                    color: Theme.textSecondary
+                }
+                LLOComboBox {
+                    Layout.fillWidth: true
+                    model: root.labelsFrom(Inspector.availableModels)
+                    currentIndex: root.indexOfId(Inspector.availableModels, Inspector.selectedModelId)
+                    activeFocusOnTab: true
+                    Accessible.name: qsTr("Выбор модели")
+                    onActivated: (idx) => {
+                        if (idx >= 0 && idx < Inspector.availableModels.length)
+                            Inspector.selectModel(Inspector.availableModels[idx].id)
+                    }
+                }
+
+                LLOLabel {
+                    visible: Inspector.availableModes.length > 0
+                    text: qsTr("Режим")
+                    font: Theme.bodySmall
+                    color: Theme.textSecondary
+                }
+                LLOComboBox {
+                    Layout.fillWidth: true
+                    visible: Inspector.availableModes.length > 0
+                    model: root.labelsFrom(Inspector.availableModes)
+                    currentIndex: root.indexOfId(Inspector.availableModes, Inspector.selectedMode)
+                    activeFocusOnTab: true
+                    Accessible.name: qsTr("Выбор режима")
+                    onActivated: (idx) => {
+                        if (idx >= 0 && idx < Inspector.availableModes.length)
+                            Inspector.selectMode(Inspector.availableModes[idx].id)
+                    }
+                }
+
+                // Dynamic conditional fields (R06, R07)
+                Repeater {
+                    model: Inspector.visibleFields
+
+                    delegate: ColumnLayout {
+                        id: fieldCol
+                        required property var modelData
+                        Layout.fillWidth: true
+                        spacing: Theme.spacingTiny
+
+                        LLOLabel {
+                            visible: fieldCol.modelData.type !== "bool"
+                            text: fieldCol.modelData.label
+                                  + (fieldCol.modelData.required ? " *" : "")
+                            font: Theme.bodySmall
+                            color: Theme.textSecondary
+                        }
+
+                        // enum
+                        LLOComboBox {
+                            Layout.fillWidth: true
+                            visible: fieldCol.modelData.type === "enum"
+                            model: fieldCol.modelData.options !== undefined ? fieldCol.modelData.options : []
+                            currentIndex: {
+                                const opts = fieldCol.modelData.options !== undefined ? fieldCol.modelData.options : []
+                                for (let i = 0; i < opts.length; ++i) {
+                                    if (String(opts[i]) === String(fieldCol.modelData.value))
+                                        return i
+                                }
+                                return -1
+                            }
+                            activeFocusOnTab: true
+                            Accessible.name: fieldCol.modelData.label
+                            onActivated: (idx) => {
+                                const opts = fieldCol.modelData.options !== undefined ? fieldCol.modelData.options : []
+                                if (idx >= 0 && idx < opts.length)
+                                    Inspector.setFieldValue(fieldCol.modelData.key, opts[idx])
+                            }
+                        }
+
+                        // int
+                        LLOSpinBox {
+                            Layout.fillWidth: true
+                            visible: fieldCol.modelData.type === "int"
+                            from: fieldCol.modelData.hasMin ? Math.round(fieldCol.modelData.min) : 0
+                            to: fieldCol.modelData.hasMax ? Math.round(fieldCol.modelData.max) : 9999
+                            stepSize: Math.max(1, Math.round(fieldCol.modelData.step))
+                            value: fieldCol.modelData.value !== undefined ? Number(fieldCol.modelData.value) : from
+                            activeFocusOnTab: true
+                            Accessible.name: fieldCol.modelData.label
+                            onValueModified: Inspector.setFieldValue(fieldCol.modelData.key, value)
+                        }
+
+                        // bool
+                        LLOCheckBox {
+                            visible: fieldCol.modelData.type === "bool"
+                            text: fieldCol.modelData.label
+                            checked: fieldCol.modelData.value === true
+                            activeFocusOnTab: true
+                            Accessible.name: fieldCol.modelData.label
+                            onToggled: Inspector.setFieldValue(fieldCol.modelData.key, checked)
+                        }
+
+                        // string / number
+                        TextField {
+                            Layout.fillWidth: true
+                            visible: fieldCol.modelData.type === "string" || fieldCol.modelData.type === "number"
+                            text: fieldCol.modelData.value !== undefined ? String(fieldCol.modelData.value) : ""
+                            font: Theme.bodySmall
+                            color: Theme.textPrimary
+                            activeFocusOnTab: true
+                            Accessible.name: fieldCol.modelData.label
+                            background: Rectangle {
+                                radius: Theme.controlRadius
+                                color: Theme.surfaceAlt
+                                border.color: parent.activeFocus ? Theme.cardAccent : Theme.border
+                                border.width: 1
+                            }
+                            onEditingFinished: {
+                                if (fieldCol.modelData.type === "number") {
+                                    const num = Number(text)
+                                    Inspector.setFieldValue(fieldCol.modelData.key, isNaN(num) ? text : num)
+                                } else {
+                                    Inspector.setFieldValue(fieldCol.modelData.key, text)
+                                }
+                            }
+                        }
+
+                        // Inline field error
+                        LLOLabel {
+                            Layout.fillWidth: true
+                            visible: fieldCol.modelData.error !== undefined && fieldCol.modelData.error.length > 0
+                            text: fieldCol.modelData.error !== undefined ? fieldCol.modelData.error : ""
+                            font: Theme.caption
+                            color: Theme.error
+                            wrapMode: Text.WordWrap
+                        }
+                    }
+                }
+
+                // Mode input warnings
+                Repeater {
+                    model: Inspector.inputWarnings
+
+                    delegate: Rectangle {
+                        id: warnBox
+                        required property var modelData
+                        Layout.fillWidth: true
+                        color: Theme.warningBg
+                        radius: Theme.radius
+                        implicitHeight: warnLabel.implicitHeight + Theme.spacingSmall * 2
+
+                        LLOLabel {
+                            id: warnLabel
+                            anchors.fill: parent
+                            anchors.margins: Theme.spacingSmall
+                            text: warnBox.modelData.message
+                            font: Theme.caption
+                            color: warnBox.modelData.blocking ? Theme.error : Theme.textPrimary
+                            wrapMode: Text.WordWrap
+                        }
+                    }
+                }
+            }
+        }
+
+        Item {
+            Layout.fillHeight: Inspector.availableProviders.length === 0
+        }
+
+        LLOButton {
+            Layout.fillWidth: true
+            subtle: true
+            enabled: Inspector.hasSelectedProfile
+            text: qsTr("Сбросить параметры")
+            activeFocusOnTab: true
+            Accessible.name: qsTr("Сбросить параметры текущего режима")
+            onClicked: Inspector.resetCurrentMode()
+        }
+
+        LLOButton {
+            Layout.fillWidth: true
+            subtle: true
+            text: qsTr("Настройки…")
+            activeFocusOnTab: true
+            Accessible.name: qsTr("Открыть окно настроек")
+            onClicked: root.openSettingsRequested()
+        }
+    }
+}

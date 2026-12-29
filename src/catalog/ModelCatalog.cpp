@@ -436,6 +436,11 @@ domain::Status ModelCatalog::upsertProfile(const domain::ModelProfile &profile)
     return domain::Status::success();
 }
 
+bool ModelCatalog::removeProfile(const domain::ProviderId &providerId, const domain::ModelId &modelId)
+{
+    return profiles_.remove(profileKey(providerId, modelId)) > 0;
+}
+
 domain::Result<domain::ModelProfile> ModelCatalog::importProfileJson(
     const QJsonObject &json,
     bool *hadConflict)
