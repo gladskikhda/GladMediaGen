@@ -168,6 +168,20 @@ target_link_libraries(gladmediagen_presentation PUBLIC
     Qt6::Concurrent
 )
 
+add_library(gladmediagen_composition STATIC
+    app/composition/OfflineStudioController.h
+    app/composition/OfflineStudioController.cpp
+)
+target_include_directories(gladmediagen_composition PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(gladmediagen_composition PUBLIC
+    gladmediagen_presentation
+    gladmediagen_jobs
+    gladmediagen_catalog
+    gladmediagen_media
+    gladmediagen_storage
+    Qt6::Core
+)
+
 qt_add_executable(gladmediagen
     main.cpp
     "${CMAKE_SOURCE_DIR}/resources/resources.qrc"
@@ -236,6 +250,7 @@ qt_add_qml_module(gladmediagen
 )
 
 target_link_libraries(gladmediagen PRIVATE
+    gladmediagen_composition
     gladmediagen_presentation
     Qt6::Core
     Qt6::Gui

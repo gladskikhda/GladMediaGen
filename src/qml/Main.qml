@@ -26,6 +26,7 @@ ApplicationWindow {
     color: Theme.background
 
     property bool _restoringGeometry: true
+    property bool _allowCloseWithActiveJobs: false
 
     // R09: collapse inspector first in narrow windows, then project tree.
     readonly property bool showRightPane: UiController.rightPanelVisible && root.width >= 960
@@ -46,9 +47,92 @@ ApplicationWindow {
         _restoringGeometry = false
     }
 
-    onClosing: {
+    onClosing: (close) => {
+        // R11: warn before closing when background/cloud jobs are active.
+        if (Studio.hasActiveJobs && !root._allowCloseWithActiveJobs) {
+            close.accepted = false
+            closeActiveJobsDialog.open()
+            return
+        }
         Composer.flushDraft()
         UiController.saveWindowGeometry(root.x, root.y, root.width, root.height)
+    }
+
+    Dialog {
+        id: closeActiveJobsDialog
+        title: qsTr("Выполняются активные задачи")
+        modal: true
+        standardButtons: Dialog.NoButton
+        closePolicy: Popup.CloseOnEscape
+        width: Math.min(460, Overlay.overlay ? Overlay.overlay.width - 40 : 460)
+        x: Overlay.overlay ? (Overlay.overlay.width - width) / 2 : 0
+        y: Overlay.overlay ? (Overlay.overlay.height - height) / 2 : 0
+        padding: 0
+
+        onOpened: returnToWorkBtn.forceActiveFocus()
+
+        background: Rectangle {
+            color: Theme.cardSurface
+            border.color: Theme.border
+            border.width: 1
+            radius: Theme.dialogRadius
+        }
+
+        header: Item {
+            implicitHeight: closeHdrLabel.implicitHeight + Theme.spacingLarge * 1.5
+            LLOLabel {
+                id: closeHdrLabel
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: Theme.spacingLarge
+                anchors.rightMargin: Theme.spacingLarge
+                text: closeActiveJobsDialog.title
+                font: Theme.body
+                color: Theme.textPrimary
+            }
+        }
+
+        contentItem: LLOLabel {
+            leftPadding: Theme.spacingLarge
+            rightPadding: Theme.spacingLarge
+            wrapMode: Text.WordWrap
+            font: Theme.bodySmall
+            color: Theme.textSecondary
+            text: qsTr("Активных задач: %1. Облачная задача может продолжить работу. При следующем запуске можно проверить её статус без повторной отправки.").arg(Studio.activeJobCount)
+        }
+
+        footer: Item {
+            implicitHeight: closeBtnRow.implicitHeight + Theme.spacingLarge
+            Row {
+                id: closeBtnRow
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.rightMargin: Theme.spacingLarge
+                anchors.bottomMargin: Theme.spacing
+                spacing: Theme.spacing
+
+                LLOButton {
+                    id: returnToWorkBtn
+                    text: qsTr("Вернуться")
+                    activeFocusOnTab: true
+                    Accessible.name: text
+                    onClicked: closeActiveJobsDialog.close()
+                }
+                LLOButton {
+                    emphasis: true
+                    text: qsTr("Сохранить и выйти")
+                    activeFocusOnTab: true
+                    Accessible.name: text
+                    onClicked: {
+                        Composer.flushDraft()
+                        closeActiveJobsDialog.close()
+                        root._allowCloseWithActiveJobs = true
+                        root.close()
+                    }
+                }
+            }
+        }
     }
 
     SettingsWindow {
@@ -134,6 +218,11 @@ ApplicationWindow {
                 text: qsTr("Настройки…")
                 onTriggered: settingsWindow.showAndRaise()
             }
+            MenuSeparator {}
+            Action {
+                text: qsTr("Загрузить демо-профили (офлайн)")
+                onTriggered: Studio.loadDemoProfiles()
+            }
         }
         Menu {
             title: qsTr("Справка")
@@ -143,12 +232,13 @@ ApplicationWindow {
 
     header: Header {
         contextLabel: Workspace.contextBreadcrumb
+                      + (Studio.demoMode ? "  ·  " + Studio.demoBadgeText : "")
         onOpenSettingsRequested: settingsWindow.showAndRaise()
     }
 
     footer: Footer {
         chatPath: Workspace.activeChatPath.length > 0 ? Workspace.activeChatPath : AppShell.statusText
-        activeJobCount: 0
+        activeJobCount: Studio.activeJobCount
         draftState: Composer.draftStateText
     }
 

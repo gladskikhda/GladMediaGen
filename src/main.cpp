@@ -11,6 +11,7 @@
 #include <QTimer>
 
 #include "app/AppContext.h"
+#include "app/composition/OfflineStudioController.h"
 #include "catalog/ModelCatalog.h"
 #include "media/MediaStore.h"
 #include "presentation/AppShellViewModel.h"
@@ -64,9 +65,13 @@ int main(int argc, char *argv[])
         QStringLiteral("data-dir"),
         QStringLiteral("Override local app data directory (isolated workspace/settings)."),
         QStringLiteral("path"));
+    const QCommandLineOption demoOption(
+        QStringLiteral("demo"),
+        QStringLiteral("Load offline demo profiles (demo/image, demo/video) using MockTransport (0 external calls)."));
     parser.addOption(smokeExitOption);
     parser.addOption(themeOption);
     parser.addOption(dataDirOption);
+    parser.addOption(demoOption);
     parser.process(app);
 
     const QString dataDir = parser.isSet(dataDirOption)
@@ -98,7 +103,15 @@ int main(int argc, char *argv[])
         workspaceStore, chatStore, mediaStore, context.idGenerator());
     gladmediagen::presentation::HistoryViewModel historyVm(
         workspaceStore, chatStore, mediaStore);
+    gladmediagen::app::composition::OfflineStudioController studioController(
+        workspaceStore, chatStore, mediaStore, modelCatalog,
+        context.clock(), context.idGenerator(),
+        workspaceVm, composerVm, catalogVm, inspectorVm, historyVm);
     gladmediagen::presentation::WindowPlacement windowPlacement;
+
+    studioController.recoverStartupJobs();
+    if (parser.isSet(demoOption))
+        studioController.loadDemoProfiles();
 
     composerVm.setModelAvailabilityChecker([&catalogVm](const QString &providerId, const QString &modelId) {
         return catalogVm.hasEnabledModel(providerId, modelId);
@@ -176,6 +189,7 @@ int main(int argc, char *argv[])
     qmlRegisterSingletonInstance("GladMediaGen", 1, 0, "History", &historyVm);
     qmlRegisterSingletonInstance("GladMediaGen", 1, 0, "Catalog", &catalogVm);
     qmlRegisterSingletonInstance("GladMediaGen", 1, 0, "Inspector", &inspectorVm);
+    qmlRegisterSingletonInstance("GladMediaGen", 1, 0, "Studio", &studioController);
     qmlRegisterSingletonInstance("GladMediaGen", 1, 0, "WindowPlacement", &windowPlacement);
 
     QObject::connect(
