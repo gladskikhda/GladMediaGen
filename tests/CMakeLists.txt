@@ -286,7 +286,50 @@ target_compile_definitions(test_provider_matrix_contracts PRIVATE
 )
 add_test(NAME test_provider_matrix_contracts COMMAND test_provider_matrix_contracts)
 
-set_tests_properties(test_foundation test_app_smoke test_storage test_catalog test_catalog_contracts test_media test_job_state_machine test_job_engine test_visual_base test_workspace_ui test_prompt_tag_parser test_composer_ui test_secret_store test_settings_inspector test_history_ui test_offline_e2e test_offline_resilience test_http_transport test_kodikrouter_contracts test_provider_matrix_contracts PROPERTIES
+add_library(gladmediagen_demo4_builder STATIC
+    system/benchmark/Demo4DatasetBuilder.h
+    system/benchmark/Demo4DatasetBuilder.cpp
+)
+target_include_directories(gladmediagen_demo4_builder PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/system/benchmark")
+target_link_libraries(gladmediagen_demo4_builder PUBLIC
+    gladmediagen_storage
+    gladmediagen_catalog
+    gladmediagen_media
+    gladmediagen_app
+    Qt6::Core
+    Qt6::Gui
+)
+
+qt_add_executable(demo4_seeder
+    system/benchmark/demo4_seeder.cpp
+)
+target_link_libraries(demo4_seeder PRIVATE
+    gladmediagen_demo4_builder
+    gladmediagen_config
+    Qt6::Core
+    Qt6::Gui
+)
+target_compile_definitions(demo4_seeder PRIVATE
+    MEDIA_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/media"
+)
+
+qt_add_executable(test_scale_demo4
+    system/benchmark/test_scale_demo4.cpp
+)
+target_link_libraries(test_scale_demo4 PRIVATE
+    Qt6::Test
+    gladmediagen_demo4_builder
+    gladmediagen_presentation
+    gladmediagen_config
+    gladmediagen_test_support
+)
+target_compile_definitions(test_scale_demo4 PRIVATE
+    MEDIA_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/media"
+    QML_SOURCE_DIR="${CMAKE_SOURCE_DIR}/src/qml"
+)
+add_test(NAME test_scale_demo4 COMMAND test_scale_demo4)
+
+set_tests_properties(test_foundation test_app_smoke test_storage test_catalog test_catalog_contracts test_media test_job_state_machine test_job_engine test_visual_base test_workspace_ui test_prompt_tag_parser test_composer_ui test_secret_store test_settings_inspector test_history_ui test_offline_e2e test_offline_resilience test_http_transport test_kodikrouter_contracts test_provider_matrix_contracts test_scale_demo4 PROPERTIES
     TIMEOUT 120
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )
