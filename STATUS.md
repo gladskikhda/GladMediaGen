@@ -2,7 +2,7 @@
 
 **Правило:** этот файл изменяет только координатор. Исполнитель может предложить изменение статуса в отчёте. Статусы: `waiting`, `ready`, `active`, `review`, `blocked`, `merged`.
 
-**Следующее действие:** **Рубеж B (`G03–G06`), `G10`, `G07`, `G08` и `G09` слиты в `main` (14/14 тестов, `all_qmllint` 0 warnings).** Далее по Рубежу C: **`G11` (`ready`)**, затем `G12`.
+**Следующее действие:** **Все модули `G01–G11` слиты в `main` (15/15 тестов, `all_qmllint` 0 warnings).** Задача **`G12` (Сквозной локальный срез)** переведена в **`ready`** — последний шаг Рубежа C перед ручным Demo 1 и переходом к `G13` (KodikRouter).
 
 | ID | Статус | Ветка / исполнитель | База SHA | PR / коммит | Проверки | Блокер / следующее действие |
 |---|---|---|---|---|---|---|
@@ -16,8 +16,8 @@
 | G08 | merged | `g08-composer` / агент | `64e1208` | `e2480c9` (`4fdb276`) | `cmake; ctest (12/12); all_qmllint (0 warnings); validate_docs.py (0/0)` | Черновик с автосохранением и конфликтом ревизий, карусели вложений, `@`-теги, роли кадров, async-импорт, безопасный повтор R04 |
 | G09 | merged | `g09-settings` / агент | `709e4fb` | `30a856f` (`36cbdb7`) | `cmake; ctest (14/14); all_qmllint (0 warnings); validate_docs.py (0/0)` | Перенесён `SecretStore*` (D2), окно настроек (4 раздела), динамический инспектор, офлайн-предпросмотр с маскированием ключей, импорт/экспорт |
 | G10 | merged | `g10-jobs` / агент | `8d2dbb3` | `4890903` (`207a6e6`) | `cmake; ctest (8/8); all_qmllint (0 warnings); validate_docs.py (0/0)` | Автомат генерации, восстановление, `partial`/`retryDownload`, `MockTransport` готовы |
-| G11 | ready | — | — | — | — | Зависимости G03, G04, G06 merged; готово к старту |
-| G12 | waiting | — | — | — | — | Ждёт G07–G11 (D6 закрыт) |
+| G11 | merged | `g11-history` / агент | `56e0a68` | `a0d7e00` (`a886107`) | `cmake; ctest (15/15); all_qmllint (0 warnings); validate_docs.py (0/0)` | Постраничная лента (100 записей), снимок параметров, просмотрщик изображений (`GladOCR`), ленивый `QtMultimedia`-плеер без автовоспроизведения, экспорт/восстановление по SHA-256 |
+| G12 | ready | — | — | — | — | Все зависимости G07–G11 merged (D6 закрыт); готово к старту |
 | G13 | waiting | — | — | — | — | Ждёт G12; контракт KodikRouter и ручные платные тесты владельцем по D3 |
 | G14 | waiting | — | — | — | — | Ждёт G13; верификация матрицы, ручные платные тесты владельцем по D3 |
 | G15 | waiting | — | — | — | — | Ждёт G14; целевые ОС Windows 11, Linux, macOS (D1) |
@@ -42,3 +42,4 @@
 | 2026-12-29 | G07 | `WorkspaceTreeModel`, `WorkspaceViewModel`, `src/qml/Workspace/*` (диалоги создания, переименования, безопасной корзины R10), интеграция в `main.cpp`/`Main.qml`, `test_workspace_ui`; `G07` → `merged` | `0022fb7` (`09ed430`) |
 | 2026-12-29 | G08 | `PromptTagParser`, `ComposerViewModel`, `src/qml/Composer/{AttachmentCard,ComposerPanel}.qml`, интеграция в `main.cpp`/`Main.qml`, `test_prompt_tag_parser` + `test_composer_ui`; `G08` → `merged` | `e2480c9` (`4fdb276`) |
 | 2026-12-29 | G09 | Перенесён `SecretStore*` (`GladTranslate@554764fe`, `THIRD_PARTY_NOTICES.md`), `CatalogViewModel`, `InspectorViewModel`, `InspectorPanel`, `SettingsWindow` (4 раздела), `test_secret_store` + `test_settings_inspector`; `G09` → `merged` | `30a856f` (`36cbdb7`) |
+| 2026-12-29 | G11 | `HistoryListModel`, `HistoryViewModel`, `src/qml/History/*` (просмотрщик на базе `GladOCR`, ленивый `QtMultimedia`-плеер, `THIRD_PARTY_NOTICES.md`), `test_history_ui`; `G11` → `merged`, `G12` → `ready` | `a0d7e00` (`a886107`) |
