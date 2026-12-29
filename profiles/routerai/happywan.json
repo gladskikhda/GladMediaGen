@@ -1,0 +1,160 @@
+{
+  "schemaVersion": 1,
+  "revision": 1,
+  "enabled": false,
+  "provider": {
+    "id": "routerai",
+    "origin": "https://routerai.ru",
+    "auth": "bearer",
+    "timeoutSec": 120
+  },
+  "model": {
+    "id": "alibaba/happywan",
+    "kind": "video",
+    "modes": [
+      {
+        "id": "text",
+        "fields": [
+          {
+            "key": "aspect_ratio",
+            "label": "Соотношение сторон",
+            "type": "enum",
+            "options": ["16:9", "9:16", "1:1"],
+            "default": "16:9",
+            "required": true
+          },
+          {
+            "key": "duration",
+            "label": "Длительность (с)",
+            "type": "int",
+            "min": 4,
+            "max": 10,
+            "step": 1,
+            "default": 5,
+            "required": true
+          },
+          {
+            "key": "resolution",
+            "label": "Разрешение",
+            "type": "enum",
+            "options": ["720p", "1080p"],
+            "default": "720p",
+            "required": true
+          }
+        ],
+        "inputs": []
+      },
+      {
+        "id": "reference",
+        "fields": [
+          {
+            "key": "aspect_ratio",
+            "label": "Соотношение сторон",
+            "type": "enum",
+            "options": ["16:9", "9:16", "1:1"],
+            "default": "16:9",
+            "required": true
+          },
+          {
+            "key": "duration",
+            "label": "Длительность (с)",
+            "type": "int",
+            "min": 4,
+            "max": 10,
+            "step": 1,
+            "default": 5,
+            "required": true
+          },
+          {
+            "key": "resolution",
+            "label": "Разрешение",
+            "type": "enum",
+            "options": ["720p", "1080p"],
+            "default": "720p",
+            "required": true
+          }
+        ],
+        "inputs": [
+          {
+            "kind": "image",
+            "role": "reference",
+            "min": 1,
+            "max": 4,
+            "maxBytes": 10485760
+          }
+        ]
+      },
+      {
+        "id": "frames",
+        "fields": [
+          {
+            "key": "aspect_ratio",
+            "label": "Соотношение сторон",
+            "type": "enum",
+            "options": ["16:9", "9:16", "1:1"],
+            "default": "16:9",
+            "required": true
+          },
+          {
+            "key": "duration",
+            "label": "Длительность (с)",
+            "type": "int",
+            "min": 4,
+            "max": 10,
+            "step": 1,
+            "default": 5,
+            "required": true
+          },
+          {
+            "key": "resolution",
+            "label": "Разрешение",
+            "type": "enum",
+            "options": ["720p", "1080p"],
+            "default": "720p",
+            "required": true
+          }
+        ],
+        "inputs": [
+          {
+            "kind": "image",
+            "role": "first_frame",
+            "min": 1,
+            "max": 1,
+            "maxBytes": 10485760
+          },
+          {
+            "kind": "image",
+            "role": "last_frame",
+            "min": 0,
+            "max": 1,
+            "maxBytes": 10485760
+          }
+        ]
+      }
+    ]
+  },
+  "protocol": {
+    "type": "async",
+    "submit": "/api/v1/videos",
+    "body": {
+      "model": "$model",
+      "prompt": "$prompt",
+      "aspect_ratio": "$fields.aspect_ratio",
+      "duration": "$fields.duration",
+      "resolution": "$fields.resolution",
+      "input_references": "$references",
+      "frame_images": "$frames"
+    },
+    "codec": "typedDataUri",
+    "poll": "/api/v1/videos/{id}",
+    "download": "/api/v1/videos/{id}/content",
+    "idPath": "id",
+    "statusPath": "status",
+    "states": {
+      "pending": ["queued", "pending", "processing", "in_progress"],
+      "ready": ["completed", "succeeded"],
+      "failed": ["failed", "cancelled", "expired"]
+    },
+    "result": "binary"
+  }
+}
