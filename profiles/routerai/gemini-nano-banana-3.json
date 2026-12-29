@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "revision": 1,
+  "enabled": false,
+  "provider": {
+    "id": "routerai",
+    "origin": "https://routerai.ru",
+    "auth": "bearer",
+    "timeoutSec": 120
+  },
+  "model": {
+    "id": "google/gemini-nano-banana-3",
+    "kind": "image",
+    "modes": [
+      {
+        "id": "text",
+        "fields": [
+          {
+            "key": "aspect_ratio",
+            "label": "Соотношение сторон",
+            "type": "enum",
+            "options": ["1:1", "16:9", "9:16", "4:3", "3:4"],
+            "default": "16:9",
+            "required": true
+          },
+          {
+            "key": "resolution",
+            "label": "Разрешение",
+            "type": "enum",
+            "options": ["1K", "2K", "4K"],
+            "default": "1K",
+            "required": false
+          },
+          {
+            "key": "output_format",
+            "label": "Формат файла",
+            "type": "enum",
+            "options": ["png", "jpeg", "webp"],
+            "default": "png",
+            "required": false
+          },
+          {
+            "key": "n",
+            "label": "Количество",
+            "type": "int",
+            "min": 1,
+            "max": 4,
+            "step": 1,
+            "default": 1,
+            "required": false
+          }
+        ],
+        "inputs": []
+      },
+      {
+        "id": "reference",
+        "fields": [
+          {
+            "key": "aspect_ratio",
+            "label": "Соотношение сторон",
+            "type": "enum",
+            "options": ["1:1", "16:9", "9:16", "4:3", "3:4"],
+            "default": "16:9",
+            "required": true
+          },
+          {
+            "key": "resolution",
+            "label": "Разрешение",
+            "type": "enum",
+            "options": ["1K", "2K", "4K"],
+            "default": "1K",
+            "required": false
+          },
+          {
+            "key": "output_format",
+            "label": "Формат файла",
+            "type": "enum",
+            "options": ["png", "jpeg", "webp"],
+            "default": "png",
+            "required": false
+          },
+          {
+            "key": "n",
+            "label": "Количество",
+            "type": "int",
+            "min": 1,
+            "max": 4,
+            "step": 1,
+            "default": 1,
+            "required": false
+          }
+        ],
+        "inputs": [
+          {
+            "kind": "image",
+            "role": "reference",
+            "min": 1,
+            "max": 4,
+            "maxBytes": 10485760
+          }
+        ]
+      }
+    ]
+  },
+  "protocol": {
+    "type": "sync",
+    "submit": "/api/v1/images",
+    "body": {
+      "model": "$model",
+      "prompt": "$prompt",
+      "aspect_ratio": "$fields.aspect_ratio",
+      "resolution": "$fields.resolution",
+      "output_format": "$fields.output_format",
+      "n": "$fields.n",
+      "input_references": "$references"
+    },
+    "result": "base64",
+    "resultPath": "data[].b64_json"
+  }
+}
