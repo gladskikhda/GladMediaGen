@@ -2,7 +2,7 @@
 
 **Правило:** этот файл изменяет только координатор. Исполнитель может предложить изменение статуса в отчёте. Статусы: `waiting`, `ready`, `active`, `review`, `blocked`, `merged`.
 
-**Следующее действие:** **Все модули `G01–G11` слиты в `main` (15/15 тестов, `all_qmllint` 0 warnings).** Задача **`G12` (Сквозной локальный срез)** переведена в **`ready`** — последний шаг Рубежа C перед ручным Demo 1 и переходом к `G13` (KodikRouter).
+**Следующее действие:** **Рубеж C (`G07`, `G08`, `G09`, `G11`, `G12`) полностью слит в `main` (17/17 тестов, `all_qmllint` 0 warnings).** Ожидается ручная проверка **Демо 1 (ворота B)** владельцем (`./build/bin/gladmediagen --demo --data-dir /tmp/gladmediagen-demo`). Задача **`G13` (KodikRouter)** переведена в **`ready`**; платные вызовы по D3 выполняются только вручную владельцем.
 
 | ID | Статус | Ветка / исполнитель | База SHA | PR / коммит | Проверки | Блокер / следующее действие |
 |---|---|---|---|---|---|---|
@@ -17,8 +17,8 @@
 | G09 | merged | `g09-settings` / агент | `709e4fb` | `30a856f` (`36cbdb7`) | `cmake; ctest (14/14); all_qmllint (0 warnings); validate_docs.py (0/0)` | Перенесён `SecretStore*` (D2), окно настроек (4 раздела), динамический инспектор, офлайн-предпросмотр с маскированием ключей, импорт/экспорт |
 | G10 | merged | `g10-jobs` / агент | `8d2dbb3` | `4890903` (`207a6e6`) | `cmake; ctest (8/8); all_qmllint (0 warnings); validate_docs.py (0/0)` | Автомат генерации, восстановление, `partial`/`retryDownload`, `MockTransport` готовы |
 | G11 | merged | `g11-history` / агент | `56e0a68` | `a0d7e00` (`a886107`) | `cmake; ctest (15/15); all_qmllint (0 warnings); validate_docs.py (0/0)` | Постраничная лента (100 записей), снимок параметров, просмотрщик изображений (`GladOCR`), ленивый `QtMultimedia`-плеер без автовоспроизведения, экспорт/восстановление по SHA-256 |
-| G12 | ready | — | — | — | — | Все зависимости G07–G11 merged (D6 закрыт); готово к старту |
-| G13 | waiting | — | — | — | — | Ждёт G12; контракт KodikRouter и ручные платные тесты владельцем по D3 |
+| G12 | merged | `g12-offline-slice` / агент | `deb24bd` | `6bf78f7` (`6f3991b`) | `cmake; ctest (17/17); all_qmllint (0 warnings); validate_docs.py (0/0)` | Сквозная офлайн-студия (`OfflineStudioController`, `MockTransport`, бейдж ДЕМО, диалог закрытия R11), тесты Демо 1–3; ждёт ручного прогона Демо 1 |
+| G13 | ready | — | — | — | — | G12 merged; следующий шаг — HTTPS-транспорт и контракт KodikRouter (платные тесты только вручную владельцем по D3) |
 | G14 | waiting | — | — | — | — | Ждёт G13; верификация матрицы, ручные платные тесты владельцем по D3 |
 | G15 | waiting | — | — | — | — | Ждёт G14; целевые ОС Windows 11, Linux, macOS (D1) |
 
@@ -43,3 +43,4 @@
 | 2026-12-29 | G08 | `PromptTagParser`, `ComposerViewModel`, `src/qml/Composer/{AttachmentCard,ComposerPanel}.qml`, интеграция в `main.cpp`/`Main.qml`, `test_prompt_tag_parser` + `test_composer_ui`; `G08` → `merged` | `e2480c9` (`4fdb276`) |
 | 2026-12-29 | G09 | Перенесён `SecretStore*` (`GladTranslate@554764fe`, `THIRD_PARTY_NOTICES.md`), `CatalogViewModel`, `InspectorViewModel`, `InspectorPanel`, `SettingsWindow` (4 раздела), `test_secret_store` + `test_settings_inspector`; `G09` → `merged` | `30a856f` (`36cbdb7`) |
 | 2026-12-29 | G11 | `HistoryListModel`, `HistoryViewModel`, `src/qml/History/*` (просмотрщик на базе `GladOCR`, ленивый `QtMultimedia`-плеер, `THIRD_PARTY_NOTICES.md`), `test_history_ui`; `G11` → `merged`, `G12` → `ready` | `a0d7e00` (`a886107`) |
+| 2026-12-29 | G12 | `OfflineStudioController`, `--demo`, диалог закрытия с активными задачами R11, `test_offline_e2e` (Демо 1) + `test_offline_resilience` (Демо 2–3); `G12` → `merged`, `G13` → `ready` | `6bf78f7` (`6f3991b`) |
