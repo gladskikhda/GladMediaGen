@@ -256,7 +256,7 @@ void InspectorViewModel::rebuild(bool emitEdited)
                 displayMsg = tr("Вложение %1 не поддерживается в режиме «%2». Удалите его или переключите модель/режим.")
                                  .arg(issue.field, selectedMode_);
             } else if (issue.code == QLatin1String("missing_required_input")) {
-                displayMsg = tr("Для режима «%1» требуется прикрепить файл.").arg(selectedMode_);
+                displayMsg = tr("Для режима «%1» прикрепите файл-референс.").arg(selectedMode_);
             } else if (issue.code == QLatin1String("too_many_inputs")) {
                 displayMsg = tr("Для режима «%1» прикреплено слишком много файлов.").arg(selectedMode_);
             } else if (issue.code == QLatin1String("missing_asset")) {
@@ -282,6 +282,7 @@ void InspectorViewModel::rebuild(bool emitEdited)
                     {QStringLiteral("code"), issue.code},
                     {QStringLiteral("message"), displayMsg},
                     {QStringLiteral("blocking"), issue.blocking},
+                    {QStringLiteral("isRequirementHint"), issue.code == QLatin1String("missing_required_input")},
                 });
             } else {
                 fieldErrors.insert(issue.field, displayMsg);
