@@ -9,9 +9,23 @@
 | RouterAI | bytedance-seed/seedream-5-5 | https://routerai.ru/models/bytedance-seed/seedream-5-5#api | Публичный пример: `data[].b64_json`, `input_references`; live не запускался | не проверено | G14 |
 | RouterAI | google/gemini-nano-banana-3 | https://routerai.ru/models/google/gemini-nano-banana-3#api | Публичный пример: варианты `images` и `chat/completions`; live не запускался | не проверено | G14 |
 | KodikRouter | alibaba/happywan | https://kodikrouter.ru/models/alibaba%2Fhappywan | Страница не подтверждена; контракт не считать равным RouterAI | не проверено | G14 |
-| KodikRouter | bytedance/seedance-2.6 | https://kodikrouter.ru/models/bytedance%2Fseedance-2.6 | Страница не подтверждена; не путать с `seedance-2.6-flash` RouterAI | не проверено | G14 |
-| KodikRouter | bytedance-seed/seedream-5-5 | https://kodikrouter.ru/models/bytedance-seed%2Fseedream-5-5 | Страница не подтверждена | не проверено | G14 |
+| KodikRouter | bytedance/seedance-2.6 | https://kodikrouter.ru/models/bytedance%2Fseedance-2.6 | Черновой профиль `profiles/kodikrouter/seedance-2.6.json` (`enabled: false`): `POST /v1/videos`, `GET /v1/videos/{id}`, `GET /v1/videos/{id}/content`; страница модели SPA-рендерится, live не запускался | contract-тесты офлайн пройдены; ждёт D3 live | G13 (`test_kodikrouter_contracts`) |
+| KodikRouter | bytedance-seed/seedream-5-5 | https://kodikrouter.ru/models/bytedance-seed%2Fseedream-5-5 | Черновой профиль `profiles/kodikrouter/seedream-5-5.json` (`enabled: false`): `POST /v1/images/generations` (`data[].b64_json`); страница модели SPA-рендерится, live не запускался | contract-тесты офлайн пройдены; ждёт D3 live | G13 (`test_kodikrouter_contracts`) |
 | KodikRouter | google/gemini-nano-banana-3 | https://kodikrouter.ru/models/google%2Fgemini-nano-banana-3 | Страница не подтверждена | не проверено | G14 |
+
+## Контракт первого облачного среза · KodikRouter (G13, 2026-12-29)
+
+- **Источник документации:** https://kodikrouter.ru/docs (сверено по публичным выдержкам 2026-12-29; карточки конкретных моделей на `kodikrouter.ru/models/...` рендерятся SPA и требуют ручной сверки владельцем при D3).
+- **Base URL:** `https://api.kodikrouter.ru` (только HTTPS; проверка сертификата обязательна).
+- **Авторизация:** `Authorization: Bearer <token>` (хранится только в системном `SecretStore`, привязана к точному origin `https://api.kodikrouter.ru`, сбрасывается при смене origin и не отправляется при редиректах / на CDN).
+- **Состояние профилей:** оба профиля в `profiles/kodikrouter/` поставляются с `enabled: false` до ручного live-подтверждения владельцем (решение D3).
+
+| Профиль | Эндпоинты и метод | Режимы / поля / лимиты (черновик) | Формат результата | Маппинг ошибок | Решение |
+|---|---|---|---|---|---|
+| `profiles/kodikrouter/seedream-5-5.json` (`bytedance-seed/seedream-5-5`, sync) | `POST /v1/images/generations` | `text`, `reference` (до 4 `image`, 10 МБ/файл); `aspect_ratio` (`1:1`, `16:9`, `9:16`, `4:3`, `3:4`), `n` (`1..4`), `response_format: "b64_json"` | `base64` (`data[].b64_json`), проверка сигнатуры/MIME до записи | `401/403` → `Credentials`, `400/422` → `ValidationFailed`, `429` → `RateLimit` (без автоповтора POST), таймаут/5xx/редирект → `Unknown`, неверный MIME → `InvalidMedia` | `enabled: false` (ждёт ручной проверки D3) |
+| `profiles/kodikrouter/seedance-2.6.json` (`bytedance/seedance-2.6`, async) | `POST /v1/videos`, `GET /v1/videos/{id}`, `GET /v1/videos/{id}/content` | `text`, `reference` (до 4 `image`, 10 МБ/файл), `frames` (`first_frame` 1, `last_frame` 0..1); `aspect_ratio` (`16:9`, `9:16`, `1:1`), `duration` (`4..10` с), `resolution` (`720p`, `1080p`) | `binary` (`video/mp4`), статусы pending: `queued`/`pending`/`processing`/`in_progress`, ready: `completed`/`succeeded`, failed: `failed`/`cancelled`/`expired` | `401/403` → `Credentials`, `400/422` → `ValidationFailed`, `429` → `RateLimit` + `Retry-After` на GET (пауза после 5 ошибок), `404/410` → `Expired`, таймаут POST → `Unknown`, неверный MIME → `InvalidMedia` | `enabled: false` (ждёт ручной проверки D3) |
+
+> **Примечание:** настройки RouterAI вслепую не переносились. Параметры, допустимые роли вложений, точные статусы и срок жизни результата должны быть подтверждены владельцем в ручном прогоне D3 (контроль бюджета на стороне владельца) перед установкой `enabled: true`. Никакие ключи, промпты, локальные пути, base64 и подписанные URL не попадают в логи и эту матрицу.
 
 ## Что добавить в строку после проверки
 

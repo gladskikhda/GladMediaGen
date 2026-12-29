@@ -100,6 +100,18 @@ target_link_libraries(gladmediagen_jobs PUBLIC
     Qt6::Gui
 )
 
+add_library(gladmediagen_http STATIC
+    providers/http/HttpTransport.h
+    providers/http/HttpTransport.cpp
+)
+target_include_directories(gladmediagen_http PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(gladmediagen_http PUBLIC
+    gladmediagen_domain
+    gladmediagen_config
+    Qt6::Core
+    Qt6::Network
+)
+
 add_library(gladmediagen_app STATIC
     app/SystemClock.h
     app/SystemClock.cpp
@@ -176,6 +188,7 @@ target_include_directories(gladmediagen_composition PUBLIC "${CMAKE_CURRENT_SOUR
 target_link_libraries(gladmediagen_composition PUBLIC
     gladmediagen_presentation
     gladmediagen_jobs
+    gladmediagen_http
     gladmediagen_catalog
     gladmediagen_media
     gladmediagen_storage

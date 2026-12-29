@@ -5,10 +5,12 @@
 #include <QString>
 #include <QTimer>
 #include <QVariantList>
+#include <memory>
 
 #include "app/jobs/DiagnosticLog.h"
 #include "app/jobs/GenerationEngine.h"
 #include "catalog/DeclarativeAdapter.h"
+#include "providers/http/HttpTransport.h"
 #include "providers/mock/MockTransport.h"
 
 namespace gladmediagen::storage {
@@ -43,7 +45,7 @@ class OfflineStudioController final : public QObject {
     Q_PROPERTY(QString demoBadgeText READ demoBadgeText CONSTANT)
     Q_PROPERTY(int activeJobCount READ activeJobCount NOTIFY jobsChanged)
     Q_PROPERTY(bool hasActiveJobs READ hasActiveJobs NOTIFY jobsChanged)
-    Q_PROPERTY(int externalNetworkCallCount READ externalNetworkCallCount CONSTANT)
+    Q_PROPERTY(int externalNetworkCallCount READ externalNetworkCallCount NOTIFY jobsChanged)
     Q_PROPERTY(int mockPostCount READ mockPostCount NOTIFY jobsChanged)
     Q_PROPERTY(int mockGetCount READ mockGetCount NOTIFY jobsChanged)
     Q_PROPERTY(QString lastStatusMessage READ lastStatusMessage NOTIFY statusChanged)
@@ -63,13 +65,14 @@ public:
         presentation::CatalogViewModel &catalogVm,
         presentation::InspectorViewModel &inspectorVm,
         presentation::HistoryViewModel &historyVm,
+        bool demoMode = true,
         QObject *parent = nullptr);
 
-    bool demoMode() const { return true; }
+    bool demoMode() const { return demoMode_; }
     QString demoBadgeText() const;
     int activeJobCount() const { return trackedJobs_.size(); }
     bool hasActiveJobs() const { return !trackedJobs_.isEmpty(); }
-    int externalNetworkCallCount() const { return 0; }
+    int externalNetworkCallCount() const { return externalNetworkCallCount_; }
     int mockPostCount() const { return mockTransport_.postCallCount(); }
     int mockGetCount() const { return mockTransport_.getCallCount(); }
     QString lastStatusMessage() const { return lastStatusMessage_; }
@@ -91,6 +94,7 @@ public:
     const app::jobs::DiagnosticLog &diagnosticLog() const { return diagnosticLog_; }
     app::jobs::GenerationEngine &engine() { return engine_; }
     providers::mock::MockTransport &mockTransport() { return mockTransport_; }
+    providers::http::HttpTransport &httpTransport() { return httpTransport_; }
 
 signals:
     void jobsChanged();
@@ -101,19 +105,26 @@ private:
     void setError(const QString &msg);
     void syncInspectorAndComposer();
     void onJobEvent(const app::jobs::JobEvent &event);
+    QString findProviderIdForJob(const QString &jobId) const;
+    QString credentialRefForProvider(const QString &providerId) const;
 
     storage::WorkspaceStore &workspace_;
     storage::ChatStore &chatStore_;
     catalog::ModelCatalog &catalog_;
+    domain::IClock &clock_;
     presentation::WorkspaceViewModel &workspaceVm_;
     presentation::ComposerViewModel &composerVm_;
     presentation::CatalogViewModel &catalogVm_;
     presentation::InspectorViewModel &inspectorVm_;
     presentation::HistoryViewModel &historyVm_;
+    bool demoMode_ = true;
+    int externalNetworkCallCount_ = 0;
 
     app::jobs::DiagnosticLog diagnosticLog_;
     catalog::DeclarativeAdapter adapter_;
     providers::mock::MockTransport mockTransport_;
+    providers::http::HttpTransport httpTransport_;
+    std::unique_ptr<domain::ITransportPort> routingTransport_;
     app::jobs::GenerationEngine engine_;
     QTimer stepTimer_;
 
@@ -122,6 +133,7 @@ private:
     QString lastStatusMessage_;
     QString lastError_;
     bool syncingSelection_ = false;
+    bool stepping_ = false;
 };
 
 }  // namespace gladmediagen::app::composition

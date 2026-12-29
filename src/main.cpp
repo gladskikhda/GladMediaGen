@@ -106,7 +106,8 @@ int main(int argc, char *argv[])
     gladmediagen::app::composition::OfflineStudioController studioController(
         workspaceStore, chatStore, mediaStore, modelCatalog,
         context.clock(), context.idGenerator(),
-        workspaceVm, composerVm, catalogVm, inspectorVm, historyVm);
+        workspaceVm, composerVm, catalogVm, inspectorVm, historyVm,
+        parser.isSet(demoOption));
     gladmediagen::presentation::WindowPlacement windowPlacement;
 
     studioController.recoverStartupJobs();
