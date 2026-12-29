@@ -47,6 +47,7 @@ class OfflineStudioController final : public QObject {
     Q_PROPERTY(int mockPostCount READ mockPostCount NOTIFY jobsChanged)
     Q_PROPERTY(int mockGetCount READ mockGetCount NOTIFY jobsChanged)
     Q_PROPERTY(QString lastStatusMessage READ lastStatusMessage NOTIFY statusChanged)
+    Q_PROPERTY(QString lastError READ lastError NOTIFY statusChanged)
     Q_PROPERTY(QVariantList recoverableJobs READ recoverableJobs NOTIFY jobsChanged)
 
 public:
@@ -72,7 +73,10 @@ public:
     int mockPostCount() const { return mockTransport_.postCallCount(); }
     int mockGetCount() const { return mockTransport_.getCallCount(); }
     QString lastStatusMessage() const { return lastStatusMessage_; }
+    QString lastError() const { return lastError_; }
     QVariantList recoverableJobs() const { return recoverableJobs_; }
+
+    Q_INVOKABLE void clearError();
 
     Q_INVOKABLE bool loadDemoProfiles();
     Q_INVOKABLE QString enqueueFromComposer(const QString &chatId, qint64 draftRevision);
@@ -94,6 +98,8 @@ signals:
 
 private:
     void setStatus(const QString &msg);
+    void setError(const QString &msg);
+    void syncInspectorAndComposer();
     void onJobEvent(const app::jobs::JobEvent &event);
 
     storage::WorkspaceStore &workspace_;
@@ -114,6 +120,8 @@ private:
     QSet<QString> trackedJobs_;
     QVariantList recoverableJobs_;
     QString lastStatusMessage_;
+    QString lastError_;
+    bool syncingSelection_ = false;
 };
 
 }  // namespace gladmediagen::app::composition

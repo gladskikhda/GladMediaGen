@@ -28,6 +28,7 @@ class InspectorViewModel final : public QObject {
     Q_PROPERTY(QVariantMap currentValues READ currentValues NOTIFY inspectorChanged)
     Q_PROPERTY(QVariantList inputWarnings READ inputWarnings NOTIFY inspectorChanged)
     Q_PROPERTY(bool hasBlockingIssues READ hasBlockingIssues NOTIFY inspectorChanged)
+    Q_PROPERTY(QString blockingSummary READ blockingSummary NOTIFY inspectorChanged)
 
 public:
     explicit InspectorViewModel(CatalogViewModel &catalogVm, QObject *parent = nullptr);
@@ -43,6 +44,7 @@ public:
     QVariantMap currentValues() const { return filteredValues_; }
     QVariantList inputWarnings() const { return inputWarnings_; }
     bool hasBlockingIssues() const { return hasBlockingIssues_; }
+    QString blockingSummary() const { return blockingSummary_; }
 
     void setDraftAttachmentsForValidation(
         const QList<domain::Binding> &bindings,
@@ -90,6 +92,7 @@ private:
     QVariantMap filteredValues_;
     QVariantList inputWarnings_;
     bool hasBlockingIssues_ = false;
+    QString blockingSummary_;
     bool syncingFromDraft_ = false;
 };
 

@@ -212,6 +212,7 @@ void InspectorViewModel::rebuild(bool emitEdited)
     inputWarnings_.clear();
     hasSelectedProfile_ = false;
     hasBlockingIssues_ = false;
+    blockingSummary_.clear();
 
     domain::ModelProfile storage;
     const auto *profile = currentProfile(&storage);
@@ -249,14 +250,41 @@ void InspectorViewModel::rebuild(bool emitEdited)
         for (const auto &issue : issues) {
             if (issue.blocking)
                 hasBlockingIssues_ = true;
-            if (issue.field.startsWith(QLatin1String("inputs")) || issue.field == QLatin1String("mode")) {
+
+            QString displayMsg = issue.safeMessage;
+            if (issue.code == QLatin1String("incompatible_input")) {
+                displayMsg = tr("Вложение %1 не поддерживается в режиме «%2». Удалите его или переключите модель/режим.")
+                                 .arg(issue.field, selectedMode_);
+            } else if (issue.code == QLatin1String("missing_required_input")) {
+                displayMsg = tr("Для режима «%1» требуется прикрепить файл.").arg(selectedMode_);
+            } else if (issue.code == QLatin1String("too_many_inputs")) {
+                displayMsg = tr("Для режима «%1» прикреплено слишком много файлов.").arg(selectedMode_);
+            } else if (issue.code == QLatin1String("missing_asset")) {
+                displayMsg = tr("Файл для %1 отсутствует на диске.").arg(issue.field);
+            } else if (issue.code == QLatin1String("asset_too_large")) {
+                displayMsg = tr("Файл %1 превышает допустимый размер.").arg(issue.field);
+            }
+
+            if (issue.blocking && blockingSummary_.isEmpty())
+                blockingSummary_ = displayMsg;
+
+            const bool isInputOrModeIssue =
+                issue.field.startsWith(QLatin1String("inputs"))
+                || issue.field == QLatin1String("mode")
+                || issue.code == QLatin1String("incompatible_input")
+                || issue.code == QLatin1String("missing_asset")
+                || issue.code == QLatin1String("asset_too_large")
+                || issue.code == QLatin1String("missing_required_input")
+                || issue.code == QLatin1String("too_many_inputs");
+
+            if (isInputOrModeIssue) {
                 inputWarnings_.append(QVariantMap{
                     {QStringLiteral("code"), issue.code},
-                    {QStringLiteral("message"), issue.safeMessage},
+                    {QStringLiteral("message"), displayMsg},
                     {QStringLiteral("blocking"), issue.blocking},
                 });
             } else {
-                fieldErrors.insert(issue.field, issue.safeMessage);
+                fieldErrors.insert(issue.field, displayMsg);
             }
         }
 

@@ -161,6 +161,28 @@ OfflineStudioController::OfflineStudioController(
         &presentation::HistoryViewModel::retryDownloadRequested,
         this,
         &OfflineStudioController::retryDownload);
+
+    connect(&composerVm_, &presentation::ComposerViewModel::chatChanged, this, [this]() {
+        clearError();
+        syncInspectorAndComposer();
+    });
+    connect(&composerVm_, &presentation::ComposerViewModel::attachmentsChanged, this, [this]() {
+        clearError();
+        syncInspectorAndComposer();
+    });
+    connect(&composerVm_, &presentation::ComposerViewModel::promptChanged, this, [this]() {
+        clearError();
+    });
+    connect(&catalogVm_, &presentation::CatalogViewModel::catalogChanged, this, [this]() {
+        syncInspectorAndComposer();
+    });
+    connect(
+        &inspectorVm_,
+        &presentation::InspectorViewModel::selectionEdited,
+        this,
+        [this](const QString &, const QString &, const QString &, const QVariantMap &) {
+            clearError();
+        });
 }
 
 QString OfflineStudioController::demoBadgeText() const
@@ -174,6 +196,43 @@ void OfflineStudioController::setStatus(const QString &msg)
         return;
     lastStatusMessage_ = msg;
     emit statusChanged();
+}
+
+void OfflineStudioController::setError(const QString &msg)
+{
+    lastError_ = msg;
+    lastStatusMessage_ = msg;
+    emit statusChanged();
+}
+
+void OfflineStudioController::clearError()
+{
+    if (lastError_.isEmpty())
+        return;
+    lastError_.clear();
+    emit statusChanged();
+}
+
+void OfflineStudioController::syncInspectorAndComposer()
+{
+    if (syncingSelection_)
+        return;
+    syncingSelection_ = true;
+
+    const domain::Draft draft = composerVm_.currentDraft();
+    inspectorVm_.setDraftAttachmentsForValidation(draft.bindings, composerVm_.currentAssetsById());
+
+    if (composerVm_.canEdit()
+        && (composerVm_.selectedProviderId().isEmpty() || composerVm_.selectedModelId().isEmpty())
+        && inspectorVm_.hasSelectedProfile()) {
+        composerVm_.updateModelSelection(
+            inspectorVm_.selectedProviderId(),
+            inspectorVm_.selectedModelId(),
+            inspectorVm_.selectedMode(),
+            inspectorVm_.filteredVisibleValues());
+    }
+
+    syncingSelection_ = false;
 }
 
 void OfflineStudioController::onJobEvent(const app::jobs::JobEvent &event)
@@ -214,20 +273,45 @@ bool OfflineStudioController::loadDemoProfiles()
 
     catalogVm_.setProfileEnabled(QStringLiteral("demo"), QStringLiteral("demo/image"), true);
     catalogVm_.setProfileEnabled(QStringLiteral("demo"), QStringLiteral("demo/video"), true);
+    syncInspectorAndComposer();
     setStatus(tr("Загружены офлайн демо-профили (demo/image, demo/video). Сеть не используется."));
     return true;
 }
 
 QString OfflineStudioController::enqueueFromComposer(const QString &chatId, qint64 draftRevision)
 {
+    clearError();
     if (chatId.isEmpty()) {
-        setStatus(tr("Выберите или создайте чат."));
+        setError(tr("Выберите или создайте чат."));
+        composerVm_.resetSubmittedRevision();
         return {};
+    }
+
+    // Ensure default inspector selection is written into draft before enqueueing.
+    if (composerVm_.activeChatId() == chatId
+        && (composerVm_.selectedProviderId().isEmpty() || composerVm_.selectedModelId().isEmpty())
+        && inspectorVm_.hasSelectedProfile()) {
+        composerVm_.updateModelSelection(
+            inspectorVm_.selectedProviderId(),
+            inspectorVm_.selectedModelId(),
+            inspectorVm_.selectedMode(),
+            inspectorVm_.filteredVisibleValues());
+        if (composerVm_.flushDraft())
+            draftRevision = composerVm_.draftRevision();
     }
 
     const auto enqRes = engine_.enqueue(chatId, draftRevision);
     if (!enqRes.ok()) {
-        setStatus(enqRes.error().safeMessage);
+        QString msg = enqRes.error().safeMessage;
+        if (msg.contains(QLatin1String("not allowed in mode"), Qt::CaseInsensitive)) {
+            msg = tr("Прикреплённое вложение не поддерживается в выбранном режиме. Удалите его или переключите модель (например demo/video → reference).");
+        } else if (msg.contains(QLatin1String("requires at least"), Qt::CaseInsensitive)) {
+            msg = tr("Для выбранного режима необходимо прикрепить файл.");
+        } else if (msg.contains(QLatin1String("Model profile not found"), Qt::CaseInsensitive)) {
+            msg = tr("Не выбрана доступная модель. Выберите провайдера и модель в правой панели.");
+        }
+        setError(msg);
+        composerVm_.resetSubmittedRevision();
         return {};
     }
 

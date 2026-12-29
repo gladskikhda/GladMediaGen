@@ -347,12 +347,28 @@ void ComposerViewModel::requestThumbnailForAsset(const domain::AssetId &assetId)
 
 void ComposerViewModel::markDirty()
 {
+    lastSubmittedRevision_ = -1;
     if (!dirty_) {
         dirty_ = true;
         emit draftStateChanged();
     }
     if (!hasConflict_ && canEdit())
         autosaveTimer_.start();
+}
+
+QHash<domain::AssetId, domain::Asset> ComposerViewModel::currentAssetsById() const
+{
+    QHash<domain::AssetId, domain::Asset> out;
+    for (auto it = assetsById_.constBegin(); it != assetsById_.constEnd(); ++it) {
+        if (!it.value().missing)
+            out.insert(it.key(), it.value().asset);
+    }
+    return out;
+}
+
+void ComposerViewModel::resetSubmittedRevision()
+{
+    lastSubmittedRevision_ = -1;
 }
 
 bool ComposerViewModel::flushDraft()

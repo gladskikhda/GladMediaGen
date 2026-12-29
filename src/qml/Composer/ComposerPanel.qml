@@ -168,6 +168,51 @@ Item {
                 }
             }
 
+            // Submit / mode-input validation error banner
+            Rectangle {
+                id: submitErrBanner
+                Layout.fillWidth: true
+                readonly property string msg: Studio.lastError.length > 0
+                                              ? Studio.lastError
+                                              : (Inspector.blockingSummary.length > 0
+                                                 && (promptEditor.text.length > 0
+                                                     || Composer.imageAttachments.length > 0
+                                                     || Composer.videoAttachments.length > 0
+                                                     || Composer.audioAttachments.length > 0)
+                                                 ? Inspector.blockingSummary : "")
+                visible: msg.length > 0
+                color: Theme.warningBg
+                radius: Theme.radius
+                implicitHeight: submitErrRow.implicitHeight + Theme.spacingSmall * 2
+
+                RowLayout {
+                    id: submitErrRow
+                    anchors.fill: parent
+                    anchors.margins: Theme.spacingSmall
+                    spacing: Theme.spacingSmall
+
+                    LLOLabel {
+                        Layout.fillWidth: true
+                        text: submitErrBanner.msg
+                        font: Theme.caption
+                        color: Theme.error
+                        wrapMode: Text.WordWrap
+                        Accessible.name: text
+                    }
+
+                    IconToolButton {
+                        visible: Studio.lastError.length > 0
+                        iconName: "x"
+                        iconSize: Theme.iconSizeSmall
+                        implicitHeight: 20
+                        ToolTip.visible: hovered
+                        ToolTip.text: qsTr("Скрыть ошибку")
+                        Accessible.name: ToolTip.text
+                        onClicked: Studio.clearError()
+                    }
+                }
+            }
+
             // Broken / dangling tags banner (R05)
             Flow {
                 Layout.fillWidth: true
