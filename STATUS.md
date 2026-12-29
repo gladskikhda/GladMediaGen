@@ -2,7 +2,7 @@
 
 **Правило:** этот файл изменяет только координатор. Исполнитель может предложить изменение статуса в отчёте. Статусы: `waiting`, `ready`, `active`, `review`, `blocked`, `merged`.
 
-**Следующее действие:** **`G13` (KodikRouter: sync image `seedream-5-5` и async video `seedance-2.6`) полностью подтверждён владельцем по D3 и переведён в `merged` (`ca99048`).** Задача **`G14` (Матрица провайдеров — все 8 пар)** переведена в **`ready`**.
+**Следующее действие:** **`G13` и `G14` (полная матрица из 8 пар провайдеров/моделей, `profiles/{kodikrouter,routerai}/*.json`, `test_provider_matrix_contracts`, 20/20 тестов, `all_qmllint` 0 warnings) слиты в `main` (`03dd3fa`).** Задача **`G15` (Стабилизация и поставка: бенчмарк Демо 4, руководство пользователя, упаковка Windows 11 / Linux / macOS)** переведена в **`ready`**.
 
 | ID | Статус | Ветка / исполнитель | База SHA | PR / коммит | Проверки | Блокер / следующее действие |
 |---|---|---|---|---|---|---|
@@ -19,8 +19,8 @@
 | G11 | merged | `g11-history` / агент | `56e0a68` | `a0d7e00` (`a886107`) | `cmake; ctest (15/15); all_qmllint (0 warnings); validate_docs.py (0/0)` | Постраничная лента (100 записей), снимок параметров, просмотрщик изображений (`GladOCR`), ленивый `QtMultimedia`-плеер без автовоспроизведения, экспорт/восстановление по SHA-256 |
 | G12 | merged | `g12-offline-slice` / агент | `deb24bd` | `6bf78f7` (`6f3991b`) | `cmake; ctest (17/17); all_qmllint (0 warnings); validate_docs.py (0/0)` | Сквозная офлайн-студия (`OfflineStudioController`, `MockTransport`, бейдж ДЕМО, диалог закрытия R11), тесты Демо 1–3; ждёт ручного прогона Демо 1 |
 | G13 | merged | `g13-kodikrouter-slice` / агент | `f4bef4e` | `975e3af` (`ea880eb`) | `cmake; ctest (19/19); all_qmllint (0 warnings); validate_docs.py (0/0); jsonschema (2/2); D3 live (seedream-5-5 + seedance-2.6)` | Закрыто владельцем: оба маршрута KodikRouter (sync image `text` и async video `text`) успешно сгенерированы, проверены и воспроизведены локально |
-| G14 | ready | — | — | — | — | G13 merged; следующий шаг — полная матрица 8 пар, выключенные профили и офлайн contract-тесты |
-| G15 | waiting | — | — | — | — | Ждёт G14; целевые ОС Windows 11, Linux, macOS (D1) |
+| G14 | merged | `g14-provider-matrix` / агент | `2b63817` | `ccbc43a` (`03dd3fa`) | `cmake; ctest (20/20); all_qmllint (0 warnings); validate_docs.py (0/0); jsonschema (10/10)` | Все 8 пар задокументированы в `docs/PROVIDER_MATRIX.md`, 6 оставшихся профилей добавлены с `enabled: false`, границы D5 зафиксированы, проверено отсутствие ветвлений по `modelId` в `src/` |
+| G15 | ready | — | — | — | — | G14 merged; следующий шаг — бенчмарк Демо 4, документация пользователя, упаковка Windows 11 / Linux / macOS (D1) |
 
 ## Журнал решений и блокеров
 
@@ -46,3 +46,4 @@
 | 2026-12-29 | G12 | `OfflineStudioController`, `--demo`, диалог закрытия с активными задачами R11, `test_offline_e2e` (Демо 1) + `test_offline_resilience` (Демо 2–3); `G12` → `merged`, `G13` → `ready` | `6bf78f7` (`6f3991b`) |
 | 2026-12-29 | G13 | Реализован `HttpTransport` (строгий TLS, ручные редиректы без утечки ключа, `abortLocal`, таймауты, лимит размера), добавлены выключенные профили `profiles/kodikrouter/{seedream-5-5,seedance-2.6}.json`, обновлена `docs/PROVIDER_MATRIX.md`, добавлены `test_http_transport` и `test_kodikrouter_contracts`; `G13` → `review` (ждёт ручной live-проверки владельцем по D3) | `975e3af` (`ea880eb`) |
 | 2026-12-29 | G13 | Владелец подтвердил в ручном D3-прогоне sync image `bytedance-seed/seedream-5-5` (101 КБ JPEG) и async video `bytedance/seedance-2.6` (6.7 МБ MP4, `0:04`, `720p`; `HTTP 400` на `480p` → допустимы `720p, 1080p, 4K`); исправлены `LLOSpinBox`, вывод санитизированных HTTP-ошибок, авто-инкремент ревизии при импорте и удаление выключенного профиля; `G13` → `merged`, `G14` → `ready` | `b7a6d5a`, `ca99048` |
+| 2026-12-29 | G14 | Добавлены 6 выключенных профилей (`kodikrouter/{happywan,gemini-nano-banana-3}`, `routerai/{seedream-5-5,gemini-nano-banana-3,happywan,seedance-2.6-flash}`), заполнена `docs/PROVIDER_MATRIX.md` (все 8 пар, границы D5), добавлен `test_provider_matrix_contracts` (включая аудит отсутствия ветвлений по `modelId` в `src/`); `G14` → `merged`, `G15` → `ready` | `ccbc43a` (`03dd3fa`) |
