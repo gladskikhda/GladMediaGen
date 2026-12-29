@@ -118,9 +118,13 @@ qt_add_library(gladmediagen_presentation STATIC
     presentation/UiController.cpp
     presentation/WindowPlacement.h
     presentation/WindowPlacement.cpp
+    presentation/workspace/WorkspaceTreeModel.h
+    presentation/workspace/WorkspaceTreeModel.cpp
+    presentation/workspace/WorkspaceViewModel.h
+    presentation/workspace/WorkspaceViewModel.cpp
 )
 target_include_directories(gladmediagen_presentation PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(gladmediagen_presentation PUBLIC gladmediagen_app Qt6::Core Qt6::Gui Qt6::Qml)
+target_link_libraries(gladmediagen_presentation PUBLIC gladmediagen_app gladmediagen_storage Qt6::Core Qt6::Gui Qt6::Qml)
 
 qt_add_executable(gladmediagen
     main.cpp
@@ -156,6 +160,10 @@ set(GLADMEDIAGEN_QML_FILES
     qml/Common/SettingsSurface.qml
     qml/Common/SettingsTabBar.qml
     qml/Settings/SettingsSectionNav.qml
+    qml/Workspace/CreateProjectDialog.qml
+    qml/Workspace/NamePromptDialog.qml
+    qml/Workspace/TrashConfirmDialog.qml
+    qml/Workspace/WorkspacePanel.qml
 )
 
 foreach(_qml IN LISTS GLADMEDIAGEN_QML_FILES)

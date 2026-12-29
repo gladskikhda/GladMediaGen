@@ -8,6 +8,7 @@ import GladMediaGen
 
 import "Common"
 import "MainWindow"
+import "Workspace"
 
 ApplicationWindow {
     id: root
@@ -55,8 +56,14 @@ ApplicationWindow {
     menuBar: MenuBar {
         Menu {
             title: qsTr("Файл")
-            Action { text: qsTr("Создать проект…") }
-            Action { text: qsTr("Открыть папку проекта…") }
+            Action {
+                text: qsTr("Создать проект…")
+                onTriggered: workspacePanel.openCreateProjectDialog()
+            }
+            Action {
+                text: qsTr("Открыть папку проекта…")
+                onTriggered: workspacePanel.openExistingProjectDialog()
+            }
             MenuSeparator {}
             Action {
                 text: qsTr("Выход")
@@ -117,11 +124,11 @@ ApplicationWindow {
     }
 
     header: Header {
-        contextLabel: qsTr("Проект / Чат")
+        contextLabel: Workspace.contextBreadcrumb
     }
 
     footer: Footer {
-        chatPath: AppShell.statusText
+        chatPath: Workspace.activeChatPath.length > 0 ? Workspace.activeChatPath : AppShell.statusText
         activeJobCount: 0
         draftState: qsTr("Черновик сохранён")
     }
@@ -136,7 +143,7 @@ ApplicationWindow {
             color: Theme.divider
         }
 
-        // --- Left pane: Projects & chats tree placeholder (G07) ---
+        // --- Left pane: Projects & chats tree (G07) ---
         Rectangle {
             id: leftPane
             visible: root.showLeftPane
@@ -150,55 +157,9 @@ ApplicationWindow {
                     UiController.leftPanelWidth = Math.round(width)
             }
 
-            ColumnLayout {
+            WorkspacePanel {
+                id: workspacePanel
                 anchors.fill: parent
-                anchors.margins: Theme.spacing
-                spacing: Theme.spacing
-
-                LLOLabel {
-                    Layout.fillWidth: true
-                    text: qsTr("Проекты")
-                    font: Theme.captionUpper
-                    color: Theme.textSecondary
-                    Accessible.name: text
-                }
-
-                Item {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-
-                    LLOLabel {
-                        anchors.centerIn: parent
-                        width: parent.width - Theme.spacingLarge * 2
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.WordWrap
-                        text: qsTr("Создайте или откройте папку проекта")
-                        color: Theme.textMuted
-                        font: Theme.bodySmall
-                        Accessible.name: text
-                    }
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: Theme.spacingSmall
-
-                    LLOButton {
-                        Layout.fillWidth: true
-                        subtle: true
-                        text: qsTr("+ Проект")
-                        activeFocusOnTab: true
-                        Accessible.name: text
-                    }
-
-                    LLOButton {
-                        Layout.fillWidth: true
-                        subtle: true
-                        text: qsTr("+ Чат")
-                        activeFocusOnTab: true
-                        Accessible.name: text
-                    }
-                }
             }
         }
 
@@ -241,15 +202,59 @@ ApplicationWindow {
                         Accessible.name: text
                     }
 
+                    Rectangle {
+                        Layout.fillWidth: true
+                        visible: Workspace.selectedProjectReadOnly
+                        color: Theme.warningBg
+                        radius: Theme.radius
+                        implicitHeight: roLabel.implicitHeight + Theme.spacing * 2
+
+                        LLOLabel {
+                            id: roLabel
+                            anchors.fill: parent
+                            anchors.margins: Theme.spacing
+                            text: Workspace.readOnlyBannerText
+                            font: Theme.caption
+                            color: Theme.textPrimary
+                            wrapMode: Text.WrapAnywhere
+                            Accessible.name: text
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        visible: Workspace.hasProjects && Workspace.selectedProjectId.length > 0 && !Workspace.hasActiveChat
+                        spacing: Theme.spacing
+
+                        LLOLabel {
+                            Layout.fillWidth: true
+                            text: qsTr("В выбранном проекте нет активного чата. Создайте чат, чтобы начать работу.")
+                            color: Theme.textSecondary
+                            wrapMode: Text.WordWrap
+                            Accessible.name: text
+                        }
+
+                        LLOButton {
+                            emphasis: true
+                            text: qsTr("Создать чат")
+                            enabled: !Workspace.selectedProjectReadOnly
+                            activeFocusOnTab: true
+                            Accessible.name: text
+                            onClicked: workspacePanel.openCreateChatDialog(Workspace.selectedProjectId)
+                        }
+                    }
+
                     LLOLabel {
                         Layout.fillWidth: true
-                        text: qsTr("Запросы и результаты появятся здесь (офлайн-каркас G03)")
+                        visible: Workspace.hasActiveChat
+                        text: qsTr("Запросы и результаты появятся здесь (офлайн-каркас G03/G07)")
                         color: Theme.textSecondary
                         wrapMode: Text.WordWrap
                         Accessible.name: text
                     }
 
                     RowLayout {
+                        visible: Workspace.hasActiveChat
                         spacing: Theme.spacingSmall
 
                         LLOButton {
@@ -293,6 +298,8 @@ ApplicationWindow {
                     radius: Theme.cardRadius
                     border.width: 1
                     border.color: draftEditor.activeFocus ? Theme.cardAccent : Theme.cardBorder
+                    enabled: Workspace.hasActiveChat && !Workspace.selectedProjectReadOnly
+                    opacity: enabled ? 1.0 : 0.6
 
                     ColumnLayout {
                         anchors.fill: parent

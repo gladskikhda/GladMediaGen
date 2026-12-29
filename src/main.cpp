@@ -1,17 +1,21 @@
 #include <QCommandLineOption>
 #include <QCommandLineParser>
 #include <QCoreApplication>
+#include <QDir>
 #include <QFont>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlEngine>
 #include <QQuickStyle>
+#include <QStandardPaths>
 #include <QTimer>
 
 #include "app/AppContext.h"
 #include "presentation/AppShellViewModel.h"
 #include "presentation/UiController.h"
 #include "presentation/WindowPlacement.h"
+#include "presentation/workspace/WorkspaceViewModel.h"
+#include "storage/WorkspaceStore.h"
 
 namespace {
 
@@ -49,13 +53,27 @@ int main(int argc, char *argv[])
         QStringLiteral("theme"),
         QStringLiteral("Override theme mode (system|light|dark)."),
         QStringLiteral("mode"));
+    const QCommandLineOption dataDirOption(
+        QStringLiteral("data-dir"),
+        QStringLiteral("Override local app data directory (isolated workspace/settings)."),
+        QStringLiteral("path"));
     parser.addOption(smokeExitOption);
     parser.addOption(themeOption);
+    parser.addOption(dataDirOption);
     parser.process(app);
 
+    const QString dataDir = parser.isSet(dataDirOption)
+                                ? QDir::cleanPath(parser.value(dataDirOption))
+                                : QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    const QString settingsPath = parser.isSet(dataDirOption)
+                                     ? QDir(dataDir).filePath(QStringLiteral("ui.ini"))
+                                     : QString();
+
     gladmediagen::app::AppContext context;
+    gladmediagen::storage::WorkspaceStore workspaceStore(dataDir, context.clock(), context.idGenerator());
     gladmediagen::presentation::AppShellViewModel shellVm(context);
-    gladmediagen::presentation::UiController uiController;
+    gladmediagen::presentation::UiController uiController(settingsPath);
+    gladmediagen::presentation::WorkspaceViewModel workspaceVm(workspaceStore, settingsPath);
     gladmediagen::presentation::WindowPlacement windowPlacement;
 
     if (parser.isSet(themeOption)) {
@@ -71,6 +89,7 @@ int main(int argc, char *argv[])
     QQmlApplicationEngine engine;
     qmlRegisterSingletonInstance("GladMediaGen", 1, 0, "AppShell", &shellVm);
     qmlRegisterSingletonInstance("GladMediaGen", 1, 0, "UiController", &uiController);
+    qmlRegisterSingletonInstance("GladMediaGen", 1, 0, "Workspace", &workspaceVm);
     qmlRegisterSingletonInstance("GladMediaGen", 1, 0, "WindowPlacement", &windowPlacement);
 
     QObject::connect(
