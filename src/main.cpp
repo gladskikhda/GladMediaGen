@@ -11,10 +11,13 @@
 #include <QTimer>
 
 #include "app/AppContext.h"
+#include "media/MediaStore.h"
 #include "presentation/AppShellViewModel.h"
 #include "presentation/UiController.h"
 #include "presentation/WindowPlacement.h"
+#include "presentation/composer/ComposerViewModel.h"
 #include "presentation/workspace/WorkspaceViewModel.h"
+#include "storage/ChatStore.h"
 #include "storage/WorkspaceStore.h"
 
 namespace {
@@ -69,12 +72,36 @@ int main(int argc, char *argv[])
                                      ? QDir(dataDir).filePath(QStringLiteral("ui.ini"))
                                      : QString();
 
+    const QString cacheDir = parser.isSet(dataDirOption)
+                                 ? QDir(dataDir).filePath(QStringLiteral("thumbs"))
+                                 : QDir(QStandardPaths::writableLocation(QStandardPaths::CacheLocation))
+                                       .filePath(QStringLiteral("thumbs"));
+
     gladmediagen::app::AppContext context;
     gladmediagen::storage::WorkspaceStore workspaceStore(dataDir, context.clock(), context.idGenerator());
+    gladmediagen::storage::ChatStore chatStore(workspaceStore, context.clock());
+    gladmediagen::media::MediaStore mediaStore(workspaceStore, context.idGenerator(), cacheDir);
     gladmediagen::presentation::AppShellViewModel shellVm(context);
     gladmediagen::presentation::UiController uiController(settingsPath);
     gladmediagen::presentation::WorkspaceViewModel workspaceVm(workspaceStore, settingsPath);
+    gladmediagen::presentation::ComposerViewModel composerVm(
+        workspaceStore, chatStore, mediaStore, context.idGenerator());
     gladmediagen::presentation::WindowPlacement windowPlacement;
+
+    QObject::connect(
+        &workspaceVm,
+        &gladmediagen::presentation::WorkspaceViewModel::selectionChanged,
+        &composerVm,
+        [&workspaceVm, &composerVm]() {
+            composerVm.setActiveChat(workspaceVm.selectedChatId());
+        });
+    composerVm.setActiveChat(workspaceVm.selectedChatId());
+
+    QObject::connect(
+        &app,
+        &QCoreApplication::aboutToQuit,
+        &composerVm,
+        &gladmediagen::presentation::ComposerViewModel::flushDraft);
 
     if (parser.isSet(themeOption)) {
         const QString mode = parser.value(themeOption).toLower();
@@ -90,6 +117,7 @@ int main(int argc, char *argv[])
     qmlRegisterSingletonInstance("GladMediaGen", 1, 0, "AppShell", &shellVm);
     qmlRegisterSingletonInstance("GladMediaGen", 1, 0, "UiController", &uiController);
     qmlRegisterSingletonInstance("GladMediaGen", 1, 0, "Workspace", &workspaceVm);
+    qmlRegisterSingletonInstance("GladMediaGen", 1, 0, "Composer", &composerVm);
     qmlRegisterSingletonInstance("GladMediaGen", 1, 0, "WindowPlacement", &windowPlacement);
 
     QObject::connect(

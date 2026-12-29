@@ -140,7 +140,34 @@ target_compile_definitions(test_workspace_ui PRIVATE
 add_dependencies(test_workspace_ui gladmediagen lock_holder_helper)
 add_test(NAME test_workspace_ui COMMAND test_workspace_ui)
 
-set_tests_properties(test_foundation test_app_smoke test_storage test_catalog test_catalog_contracts test_media test_job_state_machine test_job_engine test_visual_base test_workspace_ui PROPERTIES
+qt_add_executable(test_prompt_tag_parser
+    unit/composer/test_prompt_tag_parser.cpp
+)
+target_link_libraries(test_prompt_tag_parser PRIVATE
+    Qt6::Test
+    gladmediagen_presentation
+)
+add_test(NAME test_prompt_tag_parser COMMAND test_prompt_tag_parser)
+
+qt_add_executable(test_composer_ui
+    qml/composer/test_composer_ui.cpp
+)
+target_link_libraries(test_composer_ui PRIVATE
+    Qt6::Test
+    gladmediagen_presentation
+    gladmediagen_storage
+    gladmediagen_media
+    gladmediagen_test_support
+)
+target_compile_definitions(test_composer_ui PRIVATE
+    MEDIA_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/media"
+    QML_SOURCE_DIR="${CMAKE_SOURCE_DIR}/src/qml"
+    APP_BINARY_PATH="$<TARGET_FILE:gladmediagen>"
+)
+add_dependencies(test_composer_ui gladmediagen)
+add_test(NAME test_composer_ui COMMAND test_composer_ui)
+
+set_tests_properties(test_foundation test_app_smoke test_storage test_catalog test_catalog_contracts test_media test_job_state_machine test_job_engine test_visual_base test_workspace_ui test_prompt_tag_parser test_composer_ui PROPERTIES
     TIMEOUT 120
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )

@@ -7,6 +7,7 @@ import QtQuick.Layouts
 import GladMediaGen
 
 import "Common"
+import "Composer"
 import "MainWindow"
 import "Workspace"
 
@@ -43,13 +44,20 @@ ApplicationWindow {
     }
 
     onClosing: {
+        Composer.flushDraft()
         UiController.saveWindowGeometry(root.x, root.y, root.width, root.height)
     }
 
     RerunConfirmDialog {
         id: rerunConfirmDialog
-        onConfirmRequested: {
-            draftEditor.text = qsTr("Пример восстановленного запроса")
+        onConfirmRequested: Composer.applyPendingRerun()
+        onRejected: Composer.cancelPendingRerun()
+    }
+
+    Connections {
+        target: Composer
+        function onRerunConfirmationRequested() {
+            rerunConfirmDialog.open()
         }
     }
 
@@ -130,7 +138,7 @@ ApplicationWindow {
     footer: Footer {
         chatPath: Workspace.activeChatPath.length > 0 ? Workspace.activeChatPath : AppShell.statusText
         activeJobCount: 0
-        draftState: qsTr("Черновик сохранён")
+        draftState: Composer.draftStateText
     }
 
     SplitView {
@@ -284,76 +292,13 @@ ApplicationWindow {
 
             Rectangle {
                 id: composerPane
-                SplitView.preferredHeight: 200
-                SplitView.minimumHeight: 140
+                SplitView.preferredHeight: 240
+                SplitView.minimumHeight: 160
                 color: Theme.background
 
-                Rectangle {
+                ComposerPanel {
+                    id: composerPanel
                     anchors.fill: parent
-                    anchors.leftMargin: Theme.spacingMedium
-                    anchors.rightMargin: Theme.spacingMedium
-                    anchors.bottomMargin: Theme.spacingMedium
-                    anchors.topMargin: Theme.spacingSmall
-                    color: Theme.cardSurface
-                    radius: Theme.cardRadius
-                    border.width: 1
-                    border.color: draftEditor.activeFocus ? Theme.cardAccent : Theme.cardBorder
-                    enabled: Workspace.hasActiveChat && !Workspace.selectedProjectReadOnly
-                    opacity: enabled ? 1.0 : 0.6
-
-                    ColumnLayout {
-                        anchors.fill: parent
-                        anchors.margins: Theme.spacingMedium
-                        spacing: Theme.spacingSmall
-
-                        LLOLabel {
-                            Layout.fillWidth: true
-                            text: qsTr("Вложения: перетащите файлы или нажмите «Прикрепить…»")
-                            font: Theme.caption
-                            color: Theme.textMuted
-                            Accessible.name: text
-                        }
-
-                        ScrollView {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-
-                            TextArea {
-                                id: draftEditor
-                                placeholderText: qsTr("Введите запрос… Используйте @image1, @video1, @audio1")
-                                wrapMode: TextArea.Wrap
-                                activeFocusOnTab: true
-                                color: Theme.textPrimary
-                                font: Theme.body
-                                padding: 0
-                                topPadding: Theme.spacingTiny
-                                bottomPadding: Theme.spacingTiny
-                                Accessible.name: qsTr("Поле ввода запроса")
-                                background: Item {}
-                            }
-                        }
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: Theme.spacing
-
-                            LLOButton {
-                                subtle: true
-                                text: qsTr("Прикрепить…")
-                                activeFocusOnTab: true
-                                Accessible.name: text
-                            }
-
-                            Item { Layout.fillWidth: true }
-
-                            LLOButton {
-                                text: qsTr("Генерировать")
-                                emphasis: true
-                                activeFocusOnTab: true
-                                Accessible.name: text
-                            }
-                        }
-                    }
                 }
             }
         }
