@@ -2,7 +2,7 @@
 
 **Правило:** этот файл изменяет только координатор. Исполнитель может предложить изменение статуса в отчёте. Статусы: `waiting`, `ready`, `active`, `review`, `blocked`, `merged`.
 
-**Следующее действие:** **Рубеж B (`G03–G06`) и `G10` полностью слиты в `main` (9/9 тестов, `all_qmllint` 0 warnings).** Задачи **`G07`, `G08`, `G09`, `G11` переведены в `ready`**. Для `G03` доступна ручная визуальная проверка окна владельцем в светлой/тёмной темах (`./build/bin/gladmediagen --theme light|dark`).
+**Следующее действие:** **Рубеж B (`G03–G06`), `G10` и `G07` слиты в `main` (10/10 тестов, `all_qmllint` 0 warnings).** Безрамочная полировка `G03` подтверждена владельцем. Далее по Рубежу C: **`G08`, `G09`, `G11` (`ready`)**, затем `G12`.
 
 | ID | Статус | Ветка / исполнитель | База SHA | PR / коммит | Проверки | Блокер / следующее действие |
 |---|---|---|---|---|---|---|
@@ -12,7 +12,7 @@
 | G04 | merged | `g04-workspace` / агент | `3e19986` | `906e432` (`b5ab55c`) | `cmake; ctest (3/3); all_qmllint (0 warnings); validate_docs.py (0/0)` | Локальное хранилище, блокировка, миграция v0→v1, безопасная корзина готовы |
 | G05 | merged | `g05-catalog` / агент | `f5fdd3d` | `29e85e6` (`828c35f`) | `cmake; ctest (5/5); all_qmllint (0 warnings); validate_docs.py (0/0)` | Декларативный каталог, валидация профилей v1, ревизии, `DeclarativeAdapter` готовы |
 | G06 | merged | `g06-media` / агент | `e579f91` | `8133764` (`0f2d76e`) | `cmake; ctest (6/6); all_qmllint (0 warnings); validate_docs.py (0/0)` | Медиа-конвейер (`MediaInspector`, `AtomicMediaFile`, `ThumbnailPool`, `MediaStore`, `FileReveal`) готов |
-| G07 | ready | — | — | — | — | Зависимости G03, G04 merged; готово к старту |
+| G07 | merged | `g07-workspace-ui` / агент | `082cd30` | `0022fb7` (`09ed430`) | `cmake; ctest (10/10); all_qmllint (0 warnings); validate_docs.py (0/0)` | Дерево проектов/чатов, drag-and-drop в группе, закрепления, удаление с проверками, read-only, восстановление выбора |
 | G08 | ready | — | — | — | — | Зависимости G03, G04, G06 merged; готово к старту |
 | G09 | ready | — | — | — | — | Зависимости G03, G05 merged; готово к старту |
 | G10 | merged | `g10-jobs` / агент | `8d2dbb3` | `4890903` (`207a6e6`) | `cmake; ctest (8/8); all_qmllint (0 warnings); validate_docs.py (0/0)` | Автомат генерации, восстановление, `partial`/`retryDownload`, `MockTransport` готовы |
@@ -38,3 +38,5 @@
 | 2026-12-29 | G06 | `gladmediagen_media` (`MediaInspector`, `AtomicMediaFile`, `ThumbnailPool`, `FileReveal`, `MediaStore`), синтетические фикстуры и `test_media`; `G06` → `merged`, `G10` → `ready` | `8133764` (`0f2d76e`) |
 | 2026-12-29 | G10 | `gladmediagen_jobs` (`GenerationEngine`, `DiagnosticLog`, `MockTransport`), `test_job_state_machine` + `test_job_engine`; `G10` → `merged` | `4890903` (`207a6e6`) |
 | 2026-12-29 | G03 | Перенесены `Theme.qml`, 15 контролов `Common/`, `SettingsSectionNav.qml`, `RerunConfirmDialog.qml` (R04), 39 иконок `lucide-static v0.553.0 - ISC`, `UiController`, `WindowPlacement`, 3-панельный каркас, `test_visual_base`; `G03` → `merged`, `G07/G08/G09/G11` → `ready` | `d1cf446` (`9e86b26`) |
+| 2026-12-29 | G03 | По итогам ручной проверки убраны лишние рамки в `Main.qml`, `IconToolButton.qml`, `LLOButton.qml` (единая карточка композера, `cardRadius: 10`), подтверждено владельцем | `082cd30` (`36d28ee`) |
+| 2026-12-29 | G07 | `WorkspaceTreeModel`, `WorkspaceViewModel`, `src/qml/Workspace/*` (диалоги создания, переименования, безопасной корзины R10), интеграция в `main.cpp`/`Main.qml`, `test_workspace_ui`; `G07` → `merged` | `0022fb7` (`09ed430`) |
