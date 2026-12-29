@@ -55,6 +55,7 @@ QtObject {
     readonly property int rowHeightCompact: 30
     readonly property int radius: 4
     readonly property int dialogRadius: 6
+    readonly property int cardRadius: 10
     readonly property int controlHeight: 28
     readonly property int controlRadius: 3
     readonly property int panelMenuHeight: 36

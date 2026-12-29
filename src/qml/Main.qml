@@ -163,13 +163,9 @@ ApplicationWindow {
                     Accessible.name: text
                 }
 
-                Rectangle {
+                Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    color: Theme.surfaceSunken
-                    border.color: Theme.border
-                    border.width: 1
-                    radius: Theme.radius
 
                     LLOLabel {
                         anchors.centerIn: parent
@@ -189,6 +185,7 @@ ApplicationWindow {
 
                     LLOButton {
                         Layout.fillWidth: true
+                        subtle: true
                         text: qsTr("+ Проект")
                         activeFocusOnTab: true
                         Accessible.name: text
@@ -196,6 +193,7 @@ ApplicationWindow {
 
                     LLOButton {
                         Layout.fillWidth: true
+                        subtle: true
                         text: qsTr("+ Чат")
                         activeFocusOnTab: true
                         Accessible.name: text
@@ -211,9 +209,18 @@ ApplicationWindow {
             SplitView.minimumWidth: 320
             orientation: Qt.Vertical
 
-            handle: Rectangle {
-                implicitHeight: 1
-                color: Theme.divider
+            handle: Item {
+                id: vHandle
+                implicitHeight: 6
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 36
+                    height: 2
+                    radius: 1
+                    color: (vHandle.SplitHandle.hovered || vHandle.SplitHandle.pressed)
+                           ? Theme.textMuted : "transparent"
+                }
             }
 
             Rectangle {
@@ -234,51 +241,39 @@ ApplicationWindow {
                         Accessible.name: text
                     }
 
-                    Rectangle {
+                    LLOLabel {
                         Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        color: Theme.cardSurface
-                        border.color: Theme.cardBorder
-                        border.width: 1
-                        radius: Theme.radius
+                        text: qsTr("Запросы и результаты появятся здесь (офлайн-каркас G03)")
+                        color: Theme.textSecondary
+                        wrapMode: Text.WordWrap
+                        Accessible.name: text
+                    }
 
-                        ColumnLayout {
-                            anchors.fill: parent
-                            anchors.margins: Theme.spacingLarge
-                            spacing: Theme.spacing
+                    RowLayout {
+                        spacing: Theme.spacingSmall
 
-                            LLOLabel {
-                                Layout.fillWidth: true
-                                text: qsTr("Запросы и результаты появятся здесь (офлайн-каркас G03)")
-                                color: Theme.textSecondary
-                                wrapMode: Text.WordWrap
-                                Accessible.name: text
-                            }
-
-                            RowLayout {
-                                spacing: Theme.spacingSmall
-
-                                LLOButton {
-                                    text: qsTr("Показать в папке")
-                                    activeFocusOnTab: true
-                                    Accessible.name: text
-                                }
-                                LLOButton {
-                                    text: qsTr("Сохранить как…")
-                                    activeFocusOnTab: true
-                                    Accessible.name: text
-                                }
-                                LLOButton {
-                                    text: qsTr("Повторить")
-                                    activeFocusOnTab: true
-                                    Accessible.name: text
-                                    onClicked: rerunConfirmDialog.open()
-                                }
-                            }
-
-                            Item { Layout.fillHeight: true }
+                        LLOButton {
+                            subtle: true
+                            text: qsTr("Показать в папке")
+                            activeFocusOnTab: true
+                            Accessible.name: text
+                        }
+                        LLOButton {
+                            subtle: true
+                            text: qsTr("Сохранить как…")
+                            activeFocusOnTab: true
+                            Accessible.name: text
+                        }
+                        LLOButton {
+                            subtle: true
+                            text: qsTr("Повторить")
+                            activeFocusOnTab: true
+                            Accessible.name: text
+                            onClicked: rerunConfirmDialog.open()
                         }
                     }
+
+                    Item { Layout.fillHeight: true }
                 }
             }
 
@@ -286,58 +281,70 @@ ApplicationWindow {
                 id: composerPane
                 SplitView.preferredHeight: 200
                 SplitView.minimumHeight: 140
-                color: Theme.surface
+                color: Theme.background
 
-                ColumnLayout {
+                Rectangle {
                     anchors.fill: parent
-                    anchors.margins: Theme.spacingMedium
-                    spacing: Theme.spacing
+                    anchors.leftMargin: Theme.spacingMedium
+                    anchors.rightMargin: Theme.spacingMedium
+                    anchors.bottomMargin: Theme.spacingMedium
+                    anchors.topMargin: Theme.spacingSmall
+                    color: Theme.cardSurface
+                    radius: Theme.cardRadius
+                    border.width: 1
+                    border.color: draftEditor.activeFocus ? Theme.cardAccent : Theme.cardBorder
 
-                    LLOLabel {
-                        text: qsTr("Вложения: перетащите файлы или нажмите «Прикрепить…»")
-                        font: Theme.caption
-                        color: Theme.textMuted
-                        Accessible.name: text
-                    }
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: Theme.spacingMedium
+                        spacing: Theme.spacingSmall
 
-                    ScrollView {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
+                        LLOLabel {
+                            Layout.fillWidth: true
+                            text: qsTr("Вложения: перетащите файлы или нажмите «Прикрепить…»")
+                            font: Theme.caption
+                            color: Theme.textMuted
+                            Accessible.name: text
+                        }
 
-                        TextArea {
-                            id: draftEditor
-                            placeholderText: qsTr("Введите запрос… Используйте @image1, @video1, @audio1")
-                            wrapMode: TextArea.Wrap
-                            activeFocusOnTab: true
-                            color: Theme.textPrimary
-                            font: Theme.body
-                            Accessible.name: qsTr("Поле ввода запроса")
-                            background: Rectangle {
-                                color: Theme.surfaceAlt
-                                border.color: draftEditor.activeFocus ? Theme.cardAccent : Theme.border
-                                border.width: 1
-                                radius: Theme.controlRadius
+                        ScrollView {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+
+                            TextArea {
+                                id: draftEditor
+                                placeholderText: qsTr("Введите запрос… Используйте @image1, @video1, @audio1")
+                                wrapMode: TextArea.Wrap
+                                activeFocusOnTab: true
+                                color: Theme.textPrimary
+                                font: Theme.body
+                                padding: 0
+                                topPadding: Theme.spacingTiny
+                                bottomPadding: Theme.spacingTiny
+                                Accessible.name: qsTr("Поле ввода запроса")
+                                background: Item {}
                             }
                         }
-                    }
 
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Theme.spacing
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Theme.spacing
 
-                        LLOButton {
-                            text: qsTr("Прикрепить…")
-                            activeFocusOnTab: true
-                            Accessible.name: text
-                        }
+                            LLOButton {
+                                subtle: true
+                                text: qsTr("Прикрепить…")
+                                activeFocusOnTab: true
+                                Accessible.name: text
+                            }
 
-                        Item { Layout.fillWidth: true }
+                            Item { Layout.fillWidth: true }
 
-                        LLOButton {
-                            text: qsTr("Генерировать")
-                            emphasis: true
-                            activeFocusOnTab: true
-                            Accessible.name: text
+                            LLOButton {
+                                text: qsTr("Генерировать")
+                                emphasis: true
+                                activeFocusOnTab: true
+                                Accessible.name: text
+                            }
                         }
                     }
                 }
@@ -406,6 +413,11 @@ ApplicationWindow {
                     Accessible.name: qsTr("Выбор режима")
                 }
 
+                LLOLabel {
+                    text: qsTr("Длительность (с)")
+                    font: Theme.bodySmall
+                    color: Theme.textSecondary
+                }
                 LLOSpinBox {
                     Layout.fillWidth: true
                     from: 1
@@ -425,6 +437,7 @@ ApplicationWindow {
 
                 LLOButton {
                     Layout.fillWidth: true
+                    subtle: true
                     text: qsTr("Сбросить параметры")
                     activeFocusOnTab: true
                     Accessible.name: text
@@ -432,6 +445,7 @@ ApplicationWindow {
 
                 LLOButton {
                     Layout.fillWidth: true
+                    subtle: true
                     text: qsTr("Настройки…")
                     activeFocusOnTab: true
                     Accessible.name: text

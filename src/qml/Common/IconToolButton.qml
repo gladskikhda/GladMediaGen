@@ -15,11 +15,20 @@ ToolButton {
     property bool stopMode: false
 
     font: Theme.button
+    hoverEnabled: true
     implicitHeight: 28
     implicitWidth: leftPadding + rightPadding + contentItem.implicitWidth
     leftPadding: 5
     rightPadding: 5
     Layout.minimumWidth: implicitWidth
+
+    background: Rectangle {
+        radius: Theme.controlRadius
+        color: iconButton.down ? Theme.selected
+                               : (iconButton.hovered ? Theme.surfaceSunken : "transparent")
+        border.color: Theme.cardAccent
+        border.width: iconButton.visualFocus ? 1 : 0
+    }
 
     contentItem: Item {
         implicitWidth: contentRow.implicitWidth
@@ -44,7 +53,9 @@ ToolButton {
                     size: iconButton.iconSize
                     visible: iconButton.iconName.length > 0 && !iconButton.stopMode
                     color: iconButton.highlight ? Theme.accentAttention
-                          : (iconButton.enabled ? Theme.textPrimary : Theme.textMuted)
+                          : (!iconButton.enabled ? Theme.textMuted
+                          : (iconButton.checkable && !iconButton.checked ? Theme.textMuted
+                          : Theme.textPrimary))
                 }
 
                 Item {

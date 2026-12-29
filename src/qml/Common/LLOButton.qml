@@ -31,11 +31,17 @@ Button {
                                                    : Theme.surface)
         }
         border.color: {
-            if (control.checked)
+            if (control.visualFocus || control.checked)
                 return Theme.cardAccent
             return control.emphasis && control.enabled ? Theme.accent : Theme.divider
         }
-        border.width: control.subtle && (!control.enabled || (!control.hovered && !control.down)) ? 0 : 1
+        border.width: {
+            if (control.visualFocus)
+                return 1
+            if (control.subtle)
+                return 0
+            return 1
+        }
     }
 
     contentItem: Text {
