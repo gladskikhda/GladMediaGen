@@ -8,7 +8,9 @@ import GladMediaGen
 
 import "Common"
 import "Composer"
+import "Inspector"
 import "MainWindow"
+import "Settings"
 import "Workspace"
 
 ApplicationWindow {
@@ -46,6 +48,10 @@ ApplicationWindow {
     onClosing: {
         Composer.flushDraft()
         UiController.saveWindowGeometry(root.x, root.y, root.width, root.height)
+    }
+
+    SettingsWindow {
+        id: settingsWindow
     }
 
     RerunConfirmDialog {
@@ -123,7 +129,10 @@ ApplicationWindow {
         }
         Menu {
             title: qsTr("Инструменты")
-            Action { text: qsTr("Настройки…") }
+            Action {
+                text: qsTr("Настройки…")
+                onTriggered: settingsWindow.showAndRaise()
+            }
         }
         Menu {
             title: qsTr("Справка")
@@ -133,6 +142,7 @@ ApplicationWindow {
 
     header: Header {
         contextLabel: Workspace.contextBreadcrumb
+        onOpenSettingsRequested: settingsWindow.showAndRaise()
     }
 
     footer: Footer {
@@ -303,7 +313,7 @@ ApplicationWindow {
             }
         }
 
-        // --- Right pane: Model & generation inspector placeholder (G09) ---
+        // --- Right pane: Dynamic model & generation inspector (G09) ---
         Rectangle {
             id: rightPane
             visible: root.showRightPane
@@ -317,91 +327,9 @@ ApplicationWindow {
                     UiController.rightPanelWidth = Math.round(width)
             }
 
-            ColumnLayout {
+            InspectorPanel {
                 anchors.fill: parent
-                anchors.margins: Theme.spacingMedium
-                spacing: Theme.spacing
-
-                LLOLabel {
-                    text: qsTr("Генерация")
-                    font: Theme.captionUpper
-                    color: Theme.textSecondary
-                    Accessible.name: text
-                }
-
-                LLOLabel {
-                    text: qsTr("Провайдер")
-                    font: Theme.bodySmall
-                    color: Theme.textSecondary
-                }
-                LLOComboBox {
-                    Layout.fillWidth: true
-                    model: [qsTr("Не выбрано")]
-                    activeFocusOnTab: true
-                    Accessible.name: qsTr("Выбор провайдера")
-                }
-
-                LLOLabel {
-                    text: qsTr("Модель")
-                    font: Theme.bodySmall
-                    color: Theme.textSecondary
-                }
-                LLOComboBox {
-                    Layout.fillWidth: true
-                    model: [qsTr("Не выбрано")]
-                    activeFocusOnTab: true
-                    Accessible.name: qsTr("Выбор модели")
-                }
-
-                LLOLabel {
-                    text: qsTr("Режим")
-                    font: Theme.bodySmall
-                    color: Theme.textSecondary
-                }
-                LLOComboBox {
-                    Layout.fillWidth: true
-                    model: [qsTr("Text to Image")]
-                    activeFocusOnTab: true
-                    Accessible.name: qsTr("Выбор режима")
-                }
-
-                LLOLabel {
-                    text: qsTr("Длительность (с)")
-                    font: Theme.bodySmall
-                    color: Theme.textSecondary
-                }
-                LLOSpinBox {
-                    Layout.fillWidth: true
-                    from: 1
-                    to: 10
-                    value: 4
-                    activeFocusOnTab: true
-                    Accessible.name: qsTr("Длительность (заглушка)")
-                }
-
-                LLOCheckBox {
-                    text: qsTr("Нативное аудио")
-                    activeFocusOnTab: true
-                    Accessible.name: text
-                }
-
-                Item { Layout.fillHeight: true }
-
-                LLOButton {
-                    Layout.fillWidth: true
-                    subtle: true
-                    text: qsTr("Сбросить параметры")
-                    activeFocusOnTab: true
-                    Accessible.name: text
-                }
-
-                LLOButton {
-                    Layout.fillWidth: true
-                    subtle: true
-                    text: qsTr("Настройки…")
-                    activeFocusOnTab: true
-                    Accessible.name: text
-                }
+                onOpenSettingsRequested: settingsWindow.showAndRaise()
             }
         }
     }

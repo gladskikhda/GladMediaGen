@@ -34,6 +34,7 @@ public:
         const QHash<domain::AssetId, domain::Asset> &assetsById) const;
 
     domain::Status upsertProfile(const domain::ModelProfile &profile);
+    bool removeProfile(const domain::ProviderId &providerId, const domain::ModelId &modelId);
     domain::Result<domain::ModelProfile> importProfileJson(
         const QJsonObject &json,
         bool *hadConflict = nullptr);

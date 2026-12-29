@@ -12,5 +12,6 @@
 | `resources/qtquickcontrols2.conf`, `resources/resources.qrc` | `https://github.com/gladskikhda/GladTranslate@554764fee59463bf70e86decc3e4685e2943bb5e` (`resources/*`) | GNU GPL v3.0 | Без изменений | `LICENSE` |
 | `resources/icons/ui/*.svg` (39 файлов) | `lucide-static v0.553.0` (через `GladTranslate@554764fee59463bf70e86decc3e4685e2943bb5e/resources/icons/ui/*.svg`) | ISC | Без изменений; заголовки `@license lucide-static v0.553.0 - ISC` сохранены в каждом SVG | В заголовке каждого файла |
 | `src/qml/Common/RerunConfirmDialog.qml` | `https://github.com/gladskikhda/GladOCR@d3c9d4fdba4748b512d29a958222168f8eacbb95` (`src/qml/Common/RerunConfirmDialog.qml`) | GNU GPL v3.0 | Адаптировано к R04: Да / Нет, по умолчанию Нет, `Esc = Нет`, стилизация через `Theme` | `LICENSE` |
+| `src/config/SecretStore.{h,cpp}`, `SecretStore_{mac,win,linux}.cpp` | `https://github.com/gladskikhda/GladTranslate@554764fee59463bf70e86decc3e4685e2943bb5e` (`src/config/SecretStore*`) | GNU GPL v3.0 | Namespace `gladmediagen::config`, service ID `org.gladmediagen.app` / `GladMediaGen:`, добавлен `IBackend` для тестов и флаг `isSessionOnly` | `LICENSE` |
 
-Правила: сохранять copyright и лицензионные заголовки; не удалять `LICENSE` и уведомления; обновлять таблицу при каждом переносе (включая `G09` для `SecretStore*` и `G11` для `ImagePreview`/`ThumbDelegate`/`ThumbPanel`).
+Правила: сохранять copyright и лицензионные заголовки; не удалять `LICENSE` и уведомления; обновлять таблицу при каждом переносе (включая `G11` для `ImagePreview`/`ThumbDelegate`/`ThumbPanel`).
