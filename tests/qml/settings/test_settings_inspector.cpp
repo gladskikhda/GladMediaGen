@@ -234,6 +234,14 @@ private slots:
             QVERIFY2(!directFsRe.match(text).hasMatch(), qPrintable(path));
         }
 
+        // Regression: LLOSpinBox stepper arrows must emit valueModified() so inspector updates draft values.
+        {
+            QFile spinFile(QDir(qmlRoot).filePath(QStringLiteral("Common/LLOSpinBox.qml")));
+            QVERIFY(spinFile.open(QIODevice::ReadOnly));
+            const QString spinText = QString::fromUtf8(spinFile.readAll());
+            QVERIFY(spinText.contains(QStringLiteral("arrow.box.valueModified()")));
+        }
+
         testsupport::TempDirGuard tmp;
         QVERIFY(tmp.isValid());
         const QString appBin = QString::fromUtf8(APP_BINARY_PATH);

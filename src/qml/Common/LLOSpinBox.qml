@@ -55,7 +55,15 @@ SpinBox {
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
-            onClicked: arrow.up ? arrow.box.increase() : arrow.box.decrease()
+            onClicked: {
+                const prev = arrow.box.value
+                if (arrow.up)
+                    arrow.box.increase()
+                else
+                    arrow.box.decrease()
+                if (arrow.box.value !== prev)
+                    arrow.box.valueModified()
+            }
         }
 
         Icon {

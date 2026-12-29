@@ -351,7 +351,40 @@ private slots:
             QCOMPARE(res.value().state, domain::JobState::Failed);
             QVERIFY(res.value().safeError.has_value());
             QCOMPARE(res.value().safeError->code, domain::ErrorCode::ValidationFailed);
+            QVERIFY(res.value().safeError->safeMessage.contains(QStringLiteral("HTTP %1").arg(code)));
             QCOMPARE(env.transport.paidSubmitCallCount(), 1);
+        }
+
+        // Sanitized provider error message and field must be surfaced without leaking secrets or URLs.
+        {
+            KodikEnv env;
+            const domain::Revision rev = env.saveImageDraft(QStringLiteral("Sanitized error test"));
+            app::jobs::GenerationEngine engine(
+                env.workspace, env.chatStore, env.modelCatalog, env.mediaStore,
+                env.adapter, env.transport, env.clock, env.ids, &env.log);
+            const QByteArray payload = QJsonDocument(QJsonObject{
+                {QStringLiteral("error"), QJsonObject{
+                    {QStringLiteral("message"),
+                     QStringLiteral("Invalid duration for https://cdn.example/x?sig=SECRET_TOK Bearer sk-BADKEY")},
+                    {QStringLiteral("param"), QStringLiteral("duration")},
+                }},
+            }).toJson(QJsonDocument::Compact);
+            env.transport.enqueueHttpReply(400, payload);
+
+            const auto enq = engine.enqueue(env.chatId, rev);
+            QVERIFY(enq.ok());
+            const auto res = engine.submitJob(enq.value(), QStringLiteral("provider:kodikrouter"));
+            QVERIFY(res.ok());
+            QCOMPARE(res.value().state, domain::JobState::Failed);
+            QVERIFY(res.value().safeError.has_value());
+            QCOMPARE(res.value().safeError->code, domain::ErrorCode::ValidationFailed);
+            QCOMPARE(res.value().safeError->field.value_or(QString()), QStringLiteral("duration"));
+            const QString msg = res.value().safeError->safeMessage;
+            QVERIFY2(msg.contains(QStringLiteral("HTTP 400")), qPrintable(msg));
+            QVERIFY2(msg.contains(QStringLiteral("Invalid duration")), qPrintable(msg));
+            QVERIFY2(!msg.contains(QStringLiteral("SECRET_TOK")), qPrintable(msg));
+            QVERIFY2(!msg.contains(QStringLiteral("sk-BADKEY")), qPrintable(msg));
+            QVERIFY2(!msg.contains(QStringLiteral("https://cdn.example")), qPrintable(msg));
         }
     }
 

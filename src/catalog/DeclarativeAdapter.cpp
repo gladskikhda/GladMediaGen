@@ -5,6 +5,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonParseError>
+#include <QRegularExpression>
 #include <QSet>
 
 #include "catalog/ModelCatalog.h"
@@ -84,6 +85,107 @@ QJsonObject buildTypedDataUriItem(
     return item;
 }
 
+QString sanitizeProviderMessage(const QString &raw)
+{
+    QString s = raw;
+    for (QChar &ch : s) {
+        if (ch.unicode() < 0x20 || ch.unicode() == 0x7F)
+            ch = QLatin1Char(' ');
+    }
+    static const QRegularExpression multiSpaceRe(QStringLiteral("\\s+"));
+    static const QRegularExpression dataUriRe(
+        QStringLiteral("data:[A-Za-z0-9.+/=-]+;base64,[A-Za-z0-9+/=_-]+"),
+        QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression bearerRe(
+        QStringLiteral("Bearer\\s+\\S+"),
+        QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression skRe(QStringLiteral("\\bsk-[A-Za-z0-9._-]+"));
+    static const QRegularExpression urlRe(
+        QStringLiteral("https?://\\S+"),
+        QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression macPathRe(QStringLiteral("/Users/\\S+"));
+    static const QRegularExpression winPathRe(
+        QStringLiteral("[A-Za-z]:\\\\\\S+"));
+
+    s.replace(dataUriRe, QStringLiteral("[data-uri]"));
+    s.replace(bearerRe, QStringLiteral("Bearer [redacted]"));
+    s.replace(skRe, QStringLiteral("[key-redacted]"));
+    s.replace(urlRe, QStringLiteral("[url]"));
+    s.replace(macPathRe, QStringLiteral("[path]"));
+    s.replace(winPathRe, QStringLiteral("[path]"));
+    s = s.trimmed().replace(multiSpaceRe, QStringLiteral(" "));
+    if (s.size() > 200)
+        s = s.left(197) + QStringLiteral("...");
+    return s;
+}
+
+bool isSafeFieldToken(const QString &field)
+{
+    static const QRegularExpression re(QStringLiteral("^[A-Za-z0-9_.-]{1,64}$"));
+    return re.match(field).hasMatch();
+}
+
+QString extractSafeProviderError(const domain::TransportReply &reply, std::optional<QString> *outField)
+{
+    if (outField)
+        outField->reset();
+
+    QJsonParseError err{};
+    const QJsonDocument doc = QJsonDocument::fromJson(reply.body, &err);
+    if (err.error != QJsonParseError::NoError || !doc.isObject())
+        return {};
+
+    const QJsonObject obj = doc.object();
+    QString rawMsg;
+    QString rawField;
+
+    const QJsonValue errVal = obj.value(QStringLiteral("error"));
+    if (errVal.isObject()) {
+        const QJsonObject errObj = errVal.toObject();
+        if (errObj.value(QStringLiteral("message")).isString())
+            rawMsg = errObj.value(QStringLiteral("message")).toString();
+        if (errObj.value(QStringLiteral("param")).isString())
+            rawField = errObj.value(QStringLiteral("param")).toString();
+        else if (errObj.value(QStringLiteral("field")).isString())
+            rawField = errObj.value(QStringLiteral("field")).toString();
+    } else if (errVal.isString()) {
+        rawMsg = errVal.toString();
+    }
+
+    if (rawMsg.isEmpty() && obj.value(QStringLiteral("message")).isString())
+        rawMsg = obj.value(QStringLiteral("message")).toString();
+
+    if (rawMsg.isEmpty()) {
+        const QJsonValue detailVal = obj.value(QStringLiteral("detail"));
+        if (detailVal.isString()) {
+            rawMsg = detailVal.toString();
+        } else if (detailVal.isArray() && !detailVal.toArray().isEmpty()) {
+            const QJsonValue first = detailVal.toArray().first();
+            if (first.isObject()) {
+                const QJsonObject firstObj = first.toObject();
+                if (firstObj.value(QStringLiteral("msg")).isString())
+                    rawMsg = firstObj.value(QStringLiteral("msg")).toString();
+                if (rawField.isEmpty() && firstObj.value(QStringLiteral("loc")).isArray()) {
+                    const QJsonArray loc = firstObj.value(QStringLiteral("loc")).toArray();
+                    if (!loc.isEmpty() && loc.last().isString())
+                        rawField = loc.last().toString();
+                }
+            }
+        }
+    }
+
+    if (outField && isSafeFieldToken(rawField))
+        *outField = rawField;
+
+    return sanitizeProviderMessage(rawMsg);
+}
+
+QString formatHttpError(int status, const QString &safeDetail, const QString &fallback)
+{
+    const QString detail = safeDetail.isEmpty() ? fallback : safeDetail;
+    return QStringLiteral("HTTP %1: %2").arg(status).arg(detail);
+}
+
 domain::Result<QJsonObject> parseJsonReplyBody(const domain::TransportReply &reply)
 {
     if (reply.transportError.has_value())
@@ -97,34 +199,54 @@ domain::Result<QJsonObject> parseJsonReplyBody(const domain::TransportReply &rep
         });
     }
     if (reply.httpStatus == 401 || reply.httpStatus == 403) {
+        std::optional<QString> field;
+        const QString msg = extractSafeProviderError(reply, &field);
         return domain::Result<QJsonObject>::failure(domain::Error{
             domain::ErrorCode::Credentials,
-            std::nullopt,
-            QStringLiteral("Authentication failed; check provider credentials"),
+            field,
+            formatHttpError(
+                reply.httpStatus,
+                msg,
+                QStringLiteral("Authentication failed; check provider credentials")),
             domain::RetryKind::Never,
         });
     }
     if (reply.httpStatus == 429) {
+        std::optional<QString> field;
+        const QString msg = extractSafeProviderError(reply, &field);
         return domain::Result<QJsonObject>::failure(domain::Error{
             domain::ErrorCode::RateLimit,
-            std::nullopt,
-            QStringLiteral("Provider rate limit exceeded"),
+            field,
+            formatHttpError(
+                reply.httpStatus,
+                msg,
+                QStringLiteral("Provider rate limit exceeded")),
             domain::RetryKind::ReadOnly,
         });
     }
     if (reply.httpStatus == 404 || reply.httpStatus == 410) {
+        std::optional<QString> field;
+        const QString msg = extractSafeProviderError(reply, &field);
         return domain::Result<QJsonObject>::failure(domain::Error{
             domain::ErrorCode::Expired,
-            std::nullopt,
-            QStringLiteral("Remote job or result is no longer available"),
+            field,
+            formatHttpError(
+                reply.httpStatus,
+                msg,
+                QStringLiteral("Remote job or result is no longer available")),
             domain::RetryKind::Never,
         });
     }
     if (reply.httpStatus < 200 || reply.httpStatus >= 300) {
+        std::optional<QString> field;
+        const QString msg = extractSafeProviderError(reply, &field);
         return domain::Result<QJsonObject>::failure(domain::Error{
             domain::ErrorCode::ValidationFailed,
-            std::nullopt,
-            QStringLiteral("Provider returned non-success status"),
+            field,
+            formatHttpError(
+                reply.httpStatus,
+                msg,
+                QStringLiteral("Provider returned non-success status")),
             domain::RetryKind::Never,
         });
     }
