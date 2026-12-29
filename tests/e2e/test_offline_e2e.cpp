@@ -312,6 +312,43 @@ private slots:
         QVERIFY(s.inspectorVm.inputWarnings().first().toMap().value(QStringLiteral("isRequirementHint")).toBool());
     }
 
+    void testDisablingSelectedProfileClearsOrReassignsDraftAndAllowsDelete()
+    {
+        testsupport::TempDirGuard tmp;
+        QVERIFY(tmp.isValid());
+        Stack s(
+            tmp.filePath(QStringLiteral("app")),
+            tmp.filePath(QStringLiteral("cfg")),
+            tmp.filePath(QStringLiteral("thumbs")),
+            tmp.filePath(QStringLiteral("ui.ini")),
+            QStringLiteral("del"));
+
+        s.catalogVm.setProfileUsageChecker([&s](const QString &providerId, const QString &modelId) {
+            return s.catalogVm.hasEnabledModel(providerId, modelId)
+                   && s.composerVm.selectedProviderId() == providerId
+                   && s.composerVm.selectedModelId() == modelId;
+        });
+
+        QVERIFY(s.studio.loadDemoProfiles());
+        QVERIFY(s.workspaceVm.createProject(tmp.filePath(QStringLiteral("Projects")), QStringLiteral("P")));
+        QVERIFY(s.workspaceVm.createChat(s.workspaceVm.selectedProjectId(), QStringLiteral("C")));
+
+        // demo/image is selected by default; deleting it while enabled must be blocked.
+        QCOMPARE(s.composerVm.selectedModelId(), QStringLiteral("demo/image"));
+        QVERIFY(!s.catalogVm.deleteProfile(QStringLiteral("demo"), QStringLiteral("demo/image")).value(QStringLiteral("ok")).toBool());
+
+        // Disabling demo/image reassigns draft to demo/video and allows deletion.
+        QVERIFY(s.catalogVm.setProfileEnabled(QStringLiteral("demo"), QStringLiteral("demo/image"), false));
+        QCOMPARE(s.composerVm.selectedModelId(), QStringLiteral("demo/video"));
+        QVERIFY(s.catalogVm.deleteProfile(QStringLiteral("demo"), QStringLiteral("demo/image")).value(QStringLiteral("ok")).toBool());
+
+        // Disabling the last remaining enabled model clears the draft selection and allows deletion.
+        QVERIFY(s.catalogVm.setProfileEnabled(QStringLiteral("demo"), QStringLiteral("demo/video"), false));
+        QVERIFY(s.composerVm.selectedProviderId().isEmpty());
+        QVERIFY(s.composerVm.selectedModelId().isEmpty());
+        QVERIFY(s.catalogVm.deleteProfile(QStringLiteral("demo"), QStringLiteral("demo/video")).value(QStringLiteral("ok")).toBool());
+    }
+
 private:
     FakeSecretBackend backend_;
 };

@@ -458,6 +458,10 @@ domain::Result<domain::ModelProfile> ModelCatalog::importProfileJson(
     if (hadConflict)
         *hadConflict = conflict;
 
+    // Never let a re-imported lower/equal revision be shadowed by an existing higher revision.
+    if (conflict && !profiles_[key].isEmpty() && imported.revision <= profiles_[key].lastKey())
+        imported.revision = profiles_[key].lastKey() + 1;
+
     profiles_[key].insert(imported.revision, imported);
     return domain::Result<domain::ModelProfile>::success(imported);
 }

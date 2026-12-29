@@ -435,17 +435,44 @@ private slots:
         QVERIFY(imp2.ok());
         QVERIFY(hadConflict);
 
+        // Re-importing a file with revision 1 after revision 2 must bump to revision 3 (not be shadowed).
+        QJsonObject updatedRev1 = rev1Json;
+        QJsonObject modelObj = updatedRev1.value(QStringLiteral("model")).toObject();
+        QJsonArray modesArr = modelObj.value(QStringLiteral("modes")).toArray();
+        QJsonObject mode0 = modesArr[0].toObject();
+        QJsonArray fieldsArr = mode0.value(QStringLiteral("fields")).toArray();
+        fieldsArr.append(QJsonObject{
+            {QStringLiteral("key"), QStringLiteral("resolution")},
+            {QStringLiteral("label"), QStringLiteral("Разрешение")},
+            {QStringLiteral("type"), QStringLiteral("enum")},
+            {QStringLiteral("options"), QJsonArray{QStringLiteral("1K"), QStringLiteral("2K")}},
+            {QStringLiteral("default"), QStringLiteral("2K")},
+            {QStringLiteral("required"), false},
+        });
+        mode0.insert(QStringLiteral("fields"), fieldsArr);
+        modesArr[0] = mode0;
+        modelObj.insert(QStringLiteral("modes"), modesArr);
+        updatedRev1.insert(QStringLiteral("model"), modelObj);
+
+        const auto imp3 = cat.importProfileJson(updatedRev1, &hadConflict);
+        QVERIFY(imp3.ok());
+        QVERIFY(hadConflict);
+        QCOMPARE(imp3.value().revision, 3);
+        QCOMPARE(imp3.value().enabled, false);
+
         QVERIFY(cat.saveToFile(catalogFile).ok());
 
         catalog::ModelCatalog reloaded;
         QVERIFY(reloaded.loadFromFile(catalogFile).ok());
-        QCOMPARE(reloaded.revisionsFor(QStringLiteral("demo"), QStringLiteral("demo/image")), (QList<int>{1, 2}));
+        QCOMPARE(reloaded.revisionsFor(QStringLiteral("demo"), QStringLiteral("demo/image")), (QList<int>{1, 2, 3}));
         const auto r1 = reloaded.resolve(QStringLiteral("demo"), QStringLiteral("demo/image"), 1);
         QVERIFY(r1.ok());
         QCOMPARE(r1.value().revision, 1);
         const auto latest = reloaded.resolve(QStringLiteral("demo"), QStringLiteral("demo/image"), 0);
         QVERIFY(latest.ok());
-        QCOMPARE(latest.value().revision, 2);
+        QCOMPARE(latest.value().revision, 3);
+        QCOMPARE(latest.value().enabled, false);
+        QCOMPARE(latest.value().modes[0].fields.size(), 3);
     }
 };
 

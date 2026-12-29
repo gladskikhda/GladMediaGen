@@ -300,14 +300,22 @@ void OfflineStudioController::syncInspectorAndComposer()
     const domain::Draft draft = composerVm_.currentDraft();
     inspectorVm_.setDraftAttachmentsForValidation(draft.bindings, composerVm_.currentAssetsById());
 
-    if (composerVm_.canEdit()
-        && (composerVm_.selectedProviderId().isEmpty() || composerVm_.selectedModelId().isEmpty())
-        && inspectorVm_.hasSelectedProfile()) {
-        composerVm_.updateModelSelection(
-            inspectorVm_.selectedProviderId(),
-            inspectorVm_.selectedModelId(),
-            inspectorVm_.selectedMode(),
-            inspectorVm_.filteredVisibleValues());
+    const bool selectionMissingOrDisabled =
+        composerVm_.selectedProviderId().isEmpty()
+        || composerVm_.selectedModelId().isEmpty()
+        || !catalogVm_.hasEnabledModel(composerVm_.selectedProviderId(), composerVm_.selectedModelId());
+
+    if (composerVm_.canEdit() && selectionMissingOrDisabled) {
+        if (inspectorVm_.hasSelectedProfile()) {
+            composerVm_.updateModelSelection(
+                inspectorVm_.selectedProviderId(),
+                inspectorVm_.selectedModelId(),
+                inspectorVm_.selectedMode(),
+                inspectorVm_.filteredVisibleValues());
+        } else if (!composerVm_.selectedProviderId().isEmpty()
+                   || !composerVm_.selectedModelId().isEmpty()) {
+            composerVm_.updateModelSelection({}, {}, {}, {});
+        }
     }
 
     syncingSelection_ = false;

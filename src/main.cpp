@@ -117,8 +117,10 @@ int main(int argc, char *argv[])
     composerVm.setModelAvailabilityChecker([&catalogVm](const QString &providerId, const QString &modelId) {
         return catalogVm.hasEnabledModel(providerId, modelId);
     });
-    catalogVm.setProfileUsageChecker([&composerVm](const QString &providerId, const QString &modelId) {
-        return composerVm.selectedProviderId() == providerId && composerVm.selectedModelId() == modelId;
+    catalogVm.setProfileUsageChecker([&catalogVm, &composerVm](const QString &providerId, const QString &modelId) {
+        return catalogVm.hasEnabledModel(providerId, modelId)
+               && composerVm.selectedProviderId() == providerId
+               && composerVm.selectedModelId() == modelId;
     });
 
     QObject::connect(

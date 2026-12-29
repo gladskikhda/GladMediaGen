@@ -259,8 +259,18 @@ Item {
         nameFilters: [qsTr("JSON профили (*.json)")]
         onAccepted: {
             const res = Catalog.importProfileFromFile(selectedFile.toString())
-            if (!res.ok)
+            if (!res.ok) {
                 root.formError = res.error
+                return
+            }
+            root.formError = ""
+            for (let i = 0; i < Catalog.profiles.length; ++i) {
+                const p = Catalog.profiles[i]
+                if (p.providerId === res.providerId && p.modelId === res.modelId) {
+                    root.selectProfile(i)
+                    break
+                }
+            }
         }
     }
 
