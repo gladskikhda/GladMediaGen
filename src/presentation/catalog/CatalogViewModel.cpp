@@ -750,8 +750,10 @@ bool CatalogViewModel::setProfileEnabled(const QString &providerId, const QStrin
     if (!catalog_.upsertProfile(updated).ok())
         return false;
     const bool ok = saveCatalog();
-    if (ok)
+    if (ok) {
+        setNotice(enabled ? tr("Модель включена.") : tr("Модель отключена."));
         emit catalogChanged();
+    }
     return ok;
 }
 

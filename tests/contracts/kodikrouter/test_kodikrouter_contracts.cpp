@@ -128,6 +128,8 @@ struct KodikEnv {
         d.mode = QStringLiteral("text");
         d.values = {
             {QStringLiteral("aspect_ratio"), QStringLiteral("16:9")},
+            {QStringLiteral("resolution"), QStringLiteral("2K")},
+            {QStringLiteral("output_format"), QStringLiteral("png")},
             {QStringLiteral("n"), 1},
         };
         return chatStore.saveDraft(chatId, cur.value().revision, d).value();
@@ -235,6 +237,8 @@ private slots:
         QCOMPARE(sent.value(QStringLiteral("model")).toString(), QStringLiteral("bytedance-seed/seedream-5-5"));
         QCOMPARE(sent.value(QStringLiteral("response_format")).toString(), QStringLiteral("b64_json"));
         QCOMPARE(sent.value(QStringLiteral("aspect_ratio")).toString(), QStringLiteral("16:9"));
+        QCOMPARE(sent.value(QStringLiteral("resolution")).toString(), QStringLiteral("2K"));
+        QCOMPARE(sent.value(QStringLiteral("output_format")).toString(), QStringLiteral("png"));
         QCOMPARE(sent.value(QStringLiteral("n")).toInt(), 1);
         QVERIFY(!sent.contains(QStringLiteral("input_references")));
 

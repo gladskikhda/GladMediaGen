@@ -24,6 +24,22 @@
             "required": true
           },
           {
+            "key": "resolution",
+            "label": "Разрешение",
+            "type": "enum",
+            "options": ["1K", "2K", "4K"],
+            "default": "2K",
+            "required": false
+          },
+          {
+            "key": "output_format",
+            "label": "Формат файла",
+            "type": "enum",
+            "options": ["png", "jpeg", "webp"],
+            "default": "png",
+            "required": false
+          },
+          {
             "key": "n",
             "label": "Количество",
             "type": "int",
@@ -46,6 +62,22 @@
             "options": ["1:1", "16:9", "9:16", "4:3", "3:4"],
             "default": "16:9",
             "required": true
+          },
+          {
+            "key": "resolution",
+            "label": "Разрешение",
+            "type": "enum",
+            "options": ["1K", "2K", "4K"],
+            "default": "2K",
+            "required": false
+          },
+          {
+            "key": "output_format",
+            "label": "Формат файла",
+            "type": "enum",
+            "options": ["png", "jpeg", "webp"],
+            "default": "png",
+            "required": false
           },
           {
             "key": "n",
@@ -77,6 +109,8 @@
       "model": "$model",
       "prompt": "$prompt",
       "aspect_ratio": "$fields.aspect_ratio",
+      "resolution": "$fields.resolution",
+      "output_format": "$fields.output_format",
       "n": "$fields.n",
       "response_format": { "const": "b64_json" },
       "input_references": "$references"
