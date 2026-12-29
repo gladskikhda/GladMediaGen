@@ -250,6 +250,47 @@ private slots:
         }
     }
 
+    void testDefaultInspectorSelectionSubmitsWithoutManualComboChange()
+    {
+        testsupport::TempDirGuard tmp;
+        QVERIFY(tmp.isValid());
+        Stack s(
+            tmp.filePath(QStringLiteral("app")),
+            tmp.filePath(QStringLiteral("cfg")),
+            tmp.filePath(QStringLiteral("thumbs")),
+            tmp.filePath(QStringLiteral("ui.ini")),
+            QStringLiteral("def"));
+
+        QVERIFY(s.studio.loadDemoProfiles());
+        QVERIFY(s.workspaceVm.createProject(tmp.filePath(QStringLiteral("Projects")), QStringLiteral("ВидеоГен")));
+        QVERIFY(s.workspaceVm.createChat(s.workspaceVm.selectedProjectId(), QStringLiteral("Пузырь")));
+
+        // Without touching inspector combos, default demo/image must be synced into composer draft.
+        QCOMPARE(s.composerVm.selectedProviderId(), QStringLiteral("demo"));
+        QCOMPARE(s.composerVm.selectedModelId(), QStringLiteral("demo/image"));
+
+        // Attaching an image in text-only demo/image mode must show a blocking warning and not jam submit.
+        s.composerVm.attachFiles({mediaFixture(QStringLiteral("sample.png"))});
+        QVERIFY(QTest::qWaitFor([&s]() { return s.composerVm.activeImportCount() == 0; }, 5000));
+        QVERIFY(s.inspectorVm.hasBlockingIssues());
+        QVERIFY(!s.inspectorVm.blockingSummary().isEmpty());
+        s.composerVm.setPrompt(QStringLiteral("Огромный мыльный пузырь @image1"));
+        QVERIFY(s.composerVm.requestSubmit());
+        QVERIFY(!s.studio.lastError().isEmpty());
+        QCOMPARE(s.studio.mockPostCount(), 0);
+
+        // Removing the incompatible attachment fixes the warning and submits on the next click.
+        QVERIFY(s.composerVm.removeAttachment(QStringLiteral("@image1")));
+        s.composerVm.removeBrokenTagFromPrompt(QStringLiteral("@image1"));
+        QVERIFY(!s.inspectorVm.hasBlockingIssues());
+        QVERIFY(s.composerVm.canSubmit());
+        QVERIFY(s.composerVm.requestSubmit());
+        s.studio.runUntilIdleForTests();
+        QVERIFY(s.studio.lastError().isEmpty());
+        QCOMPARE(s.studio.mockPostCount(), 1);
+        QCOMPARE(s.historyVm.totalLoadedCount(), 1);
+    }
+
 private:
     FakeSecretBackend backend_;
 };

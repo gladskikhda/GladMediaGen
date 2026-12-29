@@ -100,7 +100,9 @@ public:
     QVariantMap parameterValues() const { return draft_.values; }
 
     domain::Draft currentDraft() const { return draft_; }
+    QHash<domain::AssetId, domain::Asset> currentAssetsById() const;
     int activeImportCount() const { return activeImports_.size(); }
+    Q_INVOKABLE void resetSubmittedRevision();
 
     Q_INVOKABLE void setActiveChat(const QString &chatId);
     Q_INVOKABLE bool flushDraft();
