@@ -2,7 +2,7 @@
 
 **Правило:** этот файл изменяет только координатор. Исполнитель может предложить изменение статуса в отчёте. Статусы: `waiting`, `ready`, `active`, `review`, `blocked`, `merged`.
 
-**Следующее действие:** **Рубеж C (`G07`, `G08`, `G09`, `G11`, `G12`) полностью слит в `main` (17/17 тестов, `all_qmllint` 0 warnings).** Ожидается ручная проверка **Демо 1 (ворота B)** владельцем (`./build/bin/gladmediagen --demo --data-dir /tmp/gladmediagen-demo`). Задача **`G13` (KodikRouter)** переведена в **`ready`**; платные вызовы по D3 выполняются только вручную владельцем.
+**Следующее действие:** **Код и офлайн-проверки `G13` (KodikRouter, `HttpTransport`, черновые профили `enabled: false`) слиты в `main` (`ea880eb`, 19/19 тестов, `all_qmllint` 0 warnings).** Статус `G13` — **`review`**: ожидается ручная live-проверка KodikRouter владельцем по решению D3 (контроль бюджета на стороне владельца). `G14` остаётся в **`waiting`** до подтверждения `G13`.
 
 | ID | Статус | Ветка / исполнитель | База SHA | PR / коммит | Проверки | Блокер / следующее действие |
 |---|---|---|---|---|---|---|
@@ -18,7 +18,7 @@
 | G10 | merged | `g10-jobs` / агент | `8d2dbb3` | `4890903` (`207a6e6`) | `cmake; ctest (8/8); all_qmllint (0 warnings); validate_docs.py (0/0)` | Автомат генерации, восстановление, `partial`/`retryDownload`, `MockTransport` готовы |
 | G11 | merged | `g11-history` / агент | `56e0a68` | `a0d7e00` (`a886107`) | `cmake; ctest (15/15); all_qmllint (0 warnings); validate_docs.py (0/0)` | Постраничная лента (100 записей), снимок параметров, просмотрщик изображений (`GladOCR`), ленивый `QtMultimedia`-плеер без автовоспроизведения, экспорт/восстановление по SHA-256 |
 | G12 | merged | `g12-offline-slice` / агент | `deb24bd` | `6bf78f7` (`6f3991b`) | `cmake; ctest (17/17); all_qmllint (0 warnings); validate_docs.py (0/0)` | Сквозная офлайн-студия (`OfflineStudioController`, `MockTransport`, бейдж ДЕМО, диалог закрытия R11), тесты Демо 1–3; ждёт ручного прогона Демо 1 |
-| G13 | ready | — | — | — | — | G12 merged; следующий шаг — HTTPS-транспорт и контракт KodikRouter (платные тесты только вручную владельцем по D3) |
+| G13 | review | `g13-kodikrouter-slice` / агент | `f4bef4e` | `975e3af` (`ea880eb`) | `cmake; ctest (19/19); all_qmllint (0 warnings); validate_docs.py (0/0); jsonschema (2/2)` | Код и офлайн-тесты слиты в `main`; профили выключены по умолчанию (`enabled: false`); ожидается ручная live-проверка KodikRouter владельцем по D3 |
 | G14 | waiting | — | — | — | — | Ждёт G13; верификация матрицы, ручные платные тесты владельцем по D3 |
 | G15 | waiting | — | — | — | — | Ждёт G14; целевые ОС Windows 11, Linux, macOS (D1) |
 
@@ -44,3 +44,4 @@
 | 2026-12-29 | G09 | Перенесён `SecretStore*` (`GladTranslate@554764fe`, `THIRD_PARTY_NOTICES.md`), `CatalogViewModel`, `InspectorViewModel`, `InspectorPanel`, `SettingsWindow` (4 раздела), `test_secret_store` + `test_settings_inspector`; `G09` → `merged` | `30a856f` (`36cbdb7`) |
 | 2026-12-29 | G11 | `HistoryListModel`, `HistoryViewModel`, `src/qml/History/*` (просмотрщик на базе `GladOCR`, ленивый `QtMultimedia`-плеер, `THIRD_PARTY_NOTICES.md`), `test_history_ui`; `G11` → `merged`, `G12` → `ready` | `a0d7e00` (`a886107`) |
 | 2026-12-29 | G12 | `OfflineStudioController`, `--demo`, диалог закрытия с активными задачами R11, `test_offline_e2e` (Демо 1) + `test_offline_resilience` (Демо 2–3); `G12` → `merged`, `G13` → `ready` | `6bf78f7` (`6f3991b`) |
+| 2026-12-29 | G13 | Реализован `HttpTransport` (строгий TLS, ручные редиректы без утечки ключа, `abortLocal`, таймауты, лимит размера), добавлены выключенные профили `profiles/kodikrouter/{seedream-5-5,seedance-2.6}.json`, обновлена `docs/PROVIDER_MATRIX.md`, добавлены `test_http_transport` и `test_kodikrouter_contracts`; `G13` → `review` (ждёт ручной live-проверки владельцем по D3) | `975e3af` (`ea880eb`) |
