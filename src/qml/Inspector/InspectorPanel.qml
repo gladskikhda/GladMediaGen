@@ -13,6 +13,12 @@ Item {
 
     signal openSettingsRequested()
 
+    readonly property bool hasDraftActivity: Composer.prompt.trim().length > 0
+                                             || Composer.imageAttachments.length > 0
+                                             || Composer.videoAttachments.length > 0
+                                             || Composer.audioAttachments.length > 0
+                                             || Studio.lastError.length > 0
+
     function labelsFrom(items) {
         const res = []
         for (let i = 0; i < items.length; ++i)
@@ -227,25 +233,28 @@ Item {
                     }
                 }
 
-                // Mode input warnings
+                // Mode input warnings / calm requirement hints on empty draft
                 Repeater {
                     model: Inspector.inputWarnings
 
                     delegate: Rectangle {
                         id: warnBox
                         required property var modelData
+                        readonly property bool calmHint: warnBox.modelData.isRequirementHint === true
+                                                         && !root.hasDraftActivity
                         Layout.fillWidth: true
-                        color: Theme.warningBg
+                        color: warnBox.calmHint ? "transparent" : Theme.warningBg
                         radius: Theme.radius
-                        implicitHeight: warnLabel.implicitHeight + Theme.spacingSmall * 2
+                        implicitHeight: warnLabel.implicitHeight + (warnBox.calmHint ? Theme.spacingTiny : Theme.spacingSmall * 2)
 
                         LLOLabel {
                             id: warnLabel
                             anchors.fill: parent
-                            anchors.margins: Theme.spacingSmall
+                            anchors.margins: warnBox.calmHint ? 0 : Theme.spacingSmall
                             text: warnBox.modelData.message
                             font: Theme.caption
-                            color: warnBox.modelData.blocking ? Theme.error : Theme.textPrimary
+                            color: warnBox.calmHint ? Theme.textMuted
+                                                    : (warnBox.modelData.blocking ? Theme.error : Theme.textPrimary)
                             wrapMode: Text.WordWrap
                         }
                     }

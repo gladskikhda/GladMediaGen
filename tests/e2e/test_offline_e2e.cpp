@@ -96,6 +96,8 @@ struct Stack {
         composerVm.setModelAvailabilityChecker([this](const QString &p, const QString &m) {
             return catalogVm.hasEnabledModel(p, m);
         });
+        QObject::connect(&inspectorVm, &presentation::InspectorViewModel::selectionEdited, &composerVm,
+                         &presentation::ComposerViewModel::updateModelSelection);
         QObject::connect(&workspaceVm, &presentation::WorkspaceViewModel::selectionChanged, &composerVm, [this]() {
             composerVm.setActiveChat(workspaceVm.selectedChatId());
             historyVm.setActiveChat(workspaceVm.selectedChatId());
@@ -289,6 +291,25 @@ private slots:
         QVERIFY(s.studio.lastError().isEmpty());
         QCOMPARE(s.studio.mockPostCount(), 1);
         QCOMPARE(s.historyVm.totalLoadedCount(), 1);
+
+        // Video reference mode: calm requirement hint when empty, clears immediately when file attached.
+        s.inspectorVm.selectModel(QStringLiteral("demo/video"));
+        QCOMPARE(s.inspectorVm.inputWarnings().size(), 1);
+        QVERIFY(s.inspectorVm.inputWarnings().first().toMap().value(QStringLiteral("isRequirementHint")).toBool());
+
+        s.composerVm.attachFiles({mediaFixture(QStringLiteral("sample.png"))});
+        QVERIFY(QTest::qWaitFor([&s]() { return s.composerVm.activeImportCount() == 0; }, 5000));
+        QVERIFY(s.inspectorVm.inputWarnings().isEmpty());
+        QVERIFY(!s.inspectorVm.hasBlockingIssues());
+
+        s.composerVm.setPrompt(QStringLiteral("Мыльный пузырь раздувается @image1"));
+        QVERIFY(s.composerVm.requestSubmit());
+        s.studio.runUntilIdleForTests();
+        QCOMPARE(s.studio.mockPostCount(), 2);
+        QCOMPARE(s.historyVm.totalLoadedCount(), 2);
+        // After send clears draft, only the calm requirement hint remains (not an error banner).
+        QCOMPARE(s.inspectorVm.inputWarnings().size(), 1);
+        QVERIFY(s.inspectorVm.inputWarnings().first().toMap().value(QStringLiteral("isRequirementHint")).toBool());
     }
 
 private:
