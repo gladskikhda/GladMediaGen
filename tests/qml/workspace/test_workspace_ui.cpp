@@ -126,7 +126,7 @@ private slots:
         QVERIFY(!vm.hasActiveChat());
         const QString projId = vm.selectedProjectId();
         const QString projPath = store.projectRoot(projId);
-        QVERIFY(vm.lastNoticeMessage().contains(projPath));
+        QVERIFY(vm.lastNoticeMessage().isEmpty());
         QVERIFY(vm.createChat(projId, QStringLiteral("Обложка")));
         QVERIFY(vm.hasActiveChat());
         QVERIFY(vm.contextBreadcrumb().contains(QStringLiteral("Каталог")));
@@ -408,6 +408,61 @@ private slots:
             QVERIFY2(!stderrOut.contains(QStringLiteral("ReferenceError")), qPrintable(stderrOut));
             QVERIFY2(!stderrOut.contains(QStringLiteral("TypeError")), qPrintable(stderrOut));
         }
+    }
+
+    void testDuplicateChatNamesSwitchEmitsSelectionChanged()
+    {
+        testsupport::TempDirGuard tmp;
+        QVERIFY(tmp.isValid());
+        testsupport::FakeClock clock;
+        testsupport::DeterministicIdGenerator ids(QStringLiteral("dup"));
+        storage::WorkspaceStore store(tmp.filePath(QStringLiteral("app")), clock, ids);
+        presentation::WorkspaceViewModel vm(store, tmp.filePath(QStringLiteral("ui.ini")));
+
+        QVERIFY(vm.createProject(tmp.filePath(QStringLiteral("Root")), QStringLiteral("Proj")));
+        const QString projId = vm.selectedProjectId();
+        QVERIFY(vm.createChat(projId, QStringLiteral("Новый чат")));
+        const QString chatA = vm.selectedChatId();
+        QVERIFY(vm.createChat(projId, QStringLiteral("Новый чат")));
+        const QString chatB = vm.selectedChatId();
+        QVERIFY(chatA != chatB);
+
+        QStringList seenChatIds;
+        QObject::connect(&vm, &presentation::WorkspaceViewModel::selectionChanged, &vm, [&]() {
+            seenChatIds.append(vm.selectedChatId());
+        });
+
+        vm.selectItem(chatA, false);
+        QCOMPARE(vm.selectedChatId(), chatA);
+        vm.selectItem(chatB, false);
+        QCOMPARE(vm.selectedChatId(), chatB);
+        QCOMPARE(seenChatIds, (QStringList{chatA, chatB}));
+    }
+
+    void testOpenItemFolderInvokesOpenerAndRowInfo()
+    {
+        testsupport::TempDirGuard tmp;
+        QVERIFY(tmp.isValid());
+        testsupport::FakeClock clock;
+        testsupport::DeterministicIdGenerator ids(QStringLiteral("fld"));
+        storage::WorkspaceStore store(tmp.filePath(QStringLiteral("app")), clock, ids);
+        presentation::WorkspaceViewModel vm(store, tmp.filePath(QStringLiteral("ui.ini")));
+
+        QStringList opened;
+        vm.setFolderOpenerForTests([&opened](const QString &path) {
+            opened.append(path);
+            return true;
+        });
+
+        QVERIFY(vm.createProject(tmp.filePath(QStringLiteral("Root")), QStringLiteral("Папка")));
+        const QString projId = vm.selectedProjectId();
+        QVERIFY(vm.openItemFolder(projId, true));
+        QCOMPARE(opened.size(), 1);
+        QCOMPARE(opened.first(), store.projectRoot(projId));
+
+        const QVariantMap info = vm.rowInfo(0);
+        QCOMPARE(info.value(QStringLiteral("itemId")).toString(), projId);
+        QVERIFY(info.value(QStringLiteral("isProject")).toBool());
     }
 };
 

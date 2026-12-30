@@ -20,6 +20,7 @@ class UiController final : public QObject {
     Q_PROPERTY(bool rightPanelVisible READ rightPanelVisible WRITE setRightPanelVisible NOTIFY rightPanelVisibleChanged)
     Q_PROPERTY(int leftPanelWidth READ leftPanelWidth WRITE setLeftPanelWidth NOTIFY leftPanelWidthChanged)
     Q_PROPERTY(int rightPanelWidth READ rightPanelWidth WRITE setRightPanelWidth NOTIFY rightPanelWidthChanged)
+    Q_PROPERTY(int composerHeight READ composerHeight WRITE setComposerHeight NOTIFY composerHeightChanged)
     Q_PROPERTY(int windowX READ windowX NOTIFY windowGeometryChanged)
     Q_PROPERTY(int windowY READ windowY NOTIFY windowGeometryChanged)
     Q_PROPERTY(int windowWidth READ windowWidth NOTIFY windowGeometryChanged)
@@ -36,6 +37,7 @@ public:
 
     static constexpr int kDefaultLeftPanelWidth = 250;
     static constexpr int kDefaultRightPanelWidth = 300;
+    static constexpr int kDefaultComposerHeight = 200;
     static constexpr int kDefaultWindowWidth = 1200;
     static constexpr int kDefaultWindowHeight = 760;
 
@@ -61,6 +63,9 @@ public:
     int rightPanelWidth() const { return rightPanelWidth_; }
     void setRightPanelWidth(int width);
 
+    int composerHeight() const { return composerHeight_; }
+    void setComposerHeight(int height);
+
     int windowX() const { return windowX_; }
     int windowY() const { return windowY_; }
     int windowWidth() const { return windowWidth_; }
@@ -79,6 +84,7 @@ signals:
     void rightPanelVisibleChanged();
     void leftPanelWidthChanged();
     void rightPanelWidthChanged();
+    void composerHeightChanged();
     void windowGeometryChanged();
 
 private:
@@ -92,6 +98,7 @@ private:
     bool rightPanelVisible_ = true;
     int leftPanelWidth_ = kDefaultLeftPanelWidth;
     int rightPanelWidth_ = kDefaultRightPanelWidth;
+    int composerHeight_ = kDefaultComposerHeight;
     int windowX_ = 0;
     int windowY_ = 0;
     int windowWidth_ = kDefaultWindowWidth;

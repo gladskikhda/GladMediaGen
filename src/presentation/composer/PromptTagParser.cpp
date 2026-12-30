@@ -132,6 +132,36 @@ QString PromptTagParser::replaceTagReferences(
     return result;
 }
 
+QString PromptTagParser::rewriteTagsAfterRemoval(
+    const QString &prompt,
+    const QSet<QString> &removedTags,
+    const QMap<QString, QString> &oldToNewTag)
+{
+    if (prompt.isEmpty() || (removedTags.isEmpty() && oldToNewTag.isEmpty()))
+        return prompt;
+
+    const QList<TagMatch> matches = findTags(prompt);
+    QString result = prompt;
+    bool removedAny = false;
+    for (int i = matches.size() - 1; i >= 0; --i) {
+        const TagMatch &m = matches.at(i);
+        if (removedTags.contains(m.tag)) {
+            removedAny = true;
+            result.remove(m.start, m.length);
+            if (m.start > 0 && m.start < result.size()
+                && result.at(m.start - 1) == QLatin1Char(' ')
+                && result.at(m.start) == QLatin1Char(' ')) {
+                result.remove(m.start, 1);
+            }
+        } else {
+            const auto it = oldToNewTag.constFind(m.tag);
+            if (it != oldToNewTag.constEnd() && it.value() != m.tag)
+                result.replace(m.start, m.length, it.value());
+        }
+    }
+    return removedAny ? result.trimmed() : result;
+}
+
 AutocompleteContext PromptTagParser::detectAutocomplete(const QString &prompt, int cursorPos)
 {
     AutocompleteContext ctx;

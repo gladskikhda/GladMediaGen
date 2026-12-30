@@ -55,6 +55,8 @@ public:
         bool allowOverwrite = true);
     Q_INVOKABLE bool revealOutputInFolder(const QString &absPath);
     Q_INVOKABLE bool openOutputExternally(const QString &absPath);
+    Q_INVOKABLE bool copyOutputFileToClipboard(const QString &absPath);
+    Q_INVOKABLE void copyTextToClipboard(const QString &text);
     Q_INVOKABLE bool recoverMissingOutput(
         const QString &requestId,
         const QString &outputId,
@@ -92,6 +94,7 @@ private:
     HistoryListModel model_;
 
     QString activeChatId_;
+    quint64 chatEpoch_ = 0;
     int pageSize_ = 25;
     bool hasMoreOlder_ = false;
     QString oldestLoadedRequestId_;

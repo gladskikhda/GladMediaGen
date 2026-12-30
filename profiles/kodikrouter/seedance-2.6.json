@@ -19,7 +19,7 @@
             "key": "aspect_ratio",
             "label": "Соотношение сторон",
             "type": "enum",
-            "options": ["16:9", "9:16", "1:1"],
+            "options": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"],
             "default": "16:9",
             "required": true
           },
@@ -51,7 +51,7 @@
             "key": "aspect_ratio",
             "label": "Соотношение сторон",
             "type": "enum",
-            "options": ["16:9", "9:16", "1:1"],
+            "options": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"],
             "default": "16:9",
             "required": true
           },
@@ -78,9 +78,16 @@
           {
             "kind": "image",
             "role": "reference",
-            "min": 1,
-            "max": 4,
+            "min": 0,
+            "max": 9,
             "maxBytes": 10485760
+          },
+          {
+            "kind": "video",
+            "role": "reference",
+            "min": 0,
+            "max": 3,
+            "maxBytes": 52428800
           }
         ]
       },
@@ -91,7 +98,7 @@
             "key": "aspect_ratio",
             "label": "Соотношение сторон",
             "type": "enum",
-            "options": ["16:9", "9:16", "1:1"],
+            "options": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"],
             "default": "16:9",
             "required": true
           },

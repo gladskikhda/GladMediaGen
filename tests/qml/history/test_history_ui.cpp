@@ -107,10 +107,12 @@ private slots:
         vm.setActiveChat(chatId);
         QCOMPARE(vm.totalLoadedCount(), 25);
         QVERIFY(vm.hasMoreOlder());
-        // Verify snapshot param is stored per card.
+        // Verify snapshot param & structured metadata pill roles are stored per card.
         const auto lastIdx = vm.entriesModel()->index(24, 0);
         QCOMPARE(lastIdx.data(presentation::HistoryListModel::RequestIdRole).toString(), QStringLiteral("req-099"));
         QVERIFY(lastIdx.data(presentation::HistoryListModel::ParamsSummaryRole).toString().contains(QStringLiteral("1:1")));
+        QCOMPARE(lastIdx.data(presentation::HistoryListModel::ModelShortNameRole).toString(), QStringLiteral("image"));
+        QCOMPARE(lastIdx.data(presentation::HistoryListModel::AspectRatioRole).toString(), QStringLiteral("1:1"));
 
         QVERIFY(vm.loadOlder());
         QCOMPARE(vm.totalLoadedCount(), 50);
@@ -253,7 +255,16 @@ private slots:
 
         QFile playerFile(QDir(qmlRoot).filePath(QStringLiteral("History/VideoAudioPlayer.qml")));
         QVERIFY(playerFile.open(QIODevice::ReadOnly));
-        QVERIFY(QString::fromUtf8(playerFile.readAll()).contains(QStringLiteral("Component.onDestruction")));
+        const QString playerText = QString::fromUtf8(playerFile.readAll());
+        QVERIFY(playerText.contains(QStringLiteral("Component.onDestruction")));
+        QVERIFY(playerText.contains(QStringLiteral("activePlayerKey")));
+        QVERIFY(playerText.contains(QStringLiteral("inViewport")));
+
+        QFile viewerFile(QDir(qmlRoot).filePath(QStringLiteral("History/ImageViewerDialog.qml")));
+        QVERIFY(viewerFile.open(QIODevice::ReadOnly));
+        const QString viewerText = QString::fromUtf8(viewerFile.readAll());
+        QVERIFY(viewerText.contains(QStringLiteral("Window {")));
+        QVERIFY(viewerText.contains(QStringLiteral("StandardKey.Cancel")));
 
         testsupport::TempDirGuard tmp;
         QVERIFY(tmp.isValid());

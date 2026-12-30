@@ -117,6 +117,11 @@ int main(int argc, char *argv[])
     composerVm.setModelAvailabilityChecker([&catalogVm](const QString &providerId, const QString &modelId) {
         return catalogVm.hasEnabledModel(providerId, modelId);
     });
+    composerVm.setEnsureChatCallback([&workspaceVm](const QString &projectId) -> QString {
+        if (!workspaceVm.createChat(projectId, QObject::tr("Новый чат")))
+            return {};
+        return workspaceVm.selectedChatId();
+    });
     catalogVm.setProfileUsageChecker([&catalogVm, &composerVm](const QString &providerId, const QString &modelId) {
         return catalogVm.hasEnabledModel(providerId, modelId)
                && composerVm.selectedProviderId() == providerId
@@ -156,10 +161,10 @@ int main(int argc, char *argv[])
         &gladmediagen::presentation::WorkspaceViewModel::selectionChanged,
         &composerVm,
         [&workspaceVm, &composerVm, &historyVm]() {
-            composerVm.setActiveChat(workspaceVm.selectedChatId());
+            composerVm.setActiveContext(workspaceVm.selectedProjectId(), workspaceVm.selectedChatId());
             historyVm.setActiveChat(workspaceVm.selectedChatId());
         });
-    composerVm.setActiveChat(workspaceVm.selectedChatId());
+    composerVm.setActiveContext(workspaceVm.selectedProjectId(), workspaceVm.selectedChatId());
     historyVm.setActiveChat(workspaceVm.selectedChatId());
 
     QObject::connect(

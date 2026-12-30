@@ -260,6 +260,15 @@ OfflineStudioController::OfflineStudioController(
         this,
         [this](const QString &, const QString &, const QString &, const QVariantMap &) {
             clearError();
+            composerVm_.syncFramesMode(inspectorVm_.isFramesMode());
+        });
+    connect(
+        &inspectorVm_,
+        &presentation::InspectorViewModel::inspectorChanged,
+        this,
+        [this]() {
+            if (!syncingSelection_)
+                composerVm_.syncFramesMode(inspectorVm_.isFramesMode());
         });
 }
 
@@ -299,6 +308,7 @@ void OfflineStudioController::syncInspectorAndComposer()
 
     const domain::Draft draft = composerVm_.currentDraft();
     inspectorVm_.setDraftAttachmentsForValidation(draft.bindings, composerVm_.currentAssetsById());
+    composerVm_.syncFramesMode(inspectorVm_.isFramesMode());
 
     const bool selectionMissingOrDisabled =
         composerVm_.selectedProviderId().isEmpty()

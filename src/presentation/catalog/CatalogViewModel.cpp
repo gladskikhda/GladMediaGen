@@ -513,9 +513,11 @@ QVariantMap CatalogViewModel::saveProvider(const QVariantMap &form)
     if (catalogUpdated)
         saveCatalog();
 
-    setNotice(originChanged
-                  ? tr("Провайдер сохранён. Изменён origin — требуется повторное подтверждение доверия.")
-                  : tr("Провайдер сохранён."));
+    if (originChanged) {
+        setNotice(tr("Изменён origin — требуется повторное подтверждение доверия."));
+    } else {
+        clearMessages();
+    }
     emit catalogChanged();
     return {{QStringLiteral("ok"), true}, {QStringLiteral("originChanged"), originChanged}};
 }
@@ -549,7 +551,7 @@ bool CatalogViewModel::confirmOriginTrust(const QString &providerId)
     rec->trustedOrigin = rec->origin;
     if (!saveProviders())
         return false;
-    setNotice(tr("Доверие к адресу %1 подтверждено.").arg(rec->origin));
+    clearMessages();
     emit catalogChanged();
     return true;
 }
@@ -578,7 +580,7 @@ QVariantMap CatalogViewModel::duplicateProvider(const QString &sourceId, const Q
 
     if (!saveProviders())
         return {{QStringLiteral("ok"), false}, {QStringLiteral("error"), lastError_}};
-    setNotice(tr("Провайдер дублирован без ключа и доверия."));
+    clearMessages();
     emit catalogChanged();
     return {{QStringLiteral("ok"), true}};
 }
@@ -615,7 +617,7 @@ QVariantMap CatalogViewModel::deleteProvider(const QString &providerId)
             providers_.removeAt(i);
             if (!saveProviders())
                 return {{QStringLiteral("ok"), false}, {QStringLiteral("error"), lastError_}};
-            setNotice(tr("Провайдер удалён."));
+            clearMessages();
             emit catalogChanged();
             return {{QStringLiteral("ok"), true}};
         }
@@ -659,7 +661,7 @@ QVariantMap CatalogViewModel::saveProfileFromForm(const QVariantMap &form)
     if (!saveCatalog())
         return {{QStringLiteral("ok"), false}, {QStringLiteral("error"), lastError_}};
 
-    setNotice(tr("Сохранена ревизия %1 профиля %2 / %3.").arg(nextRev).arg(providerId, modelId));
+    clearMessages();
     emit catalogChanged();
     return {{QStringLiteral("ok"), true}, {QStringLiteral("revision"), nextRev}};
 }
@@ -698,7 +700,7 @@ QVariantMap CatalogViewModel::saveProfileJson(const QString &jsonText, bool bump
     if (!saveCatalog())
         return {{QStringLiteral("ok"), false}, {QStringLiteral("error"), lastError_}};
 
-    setNotice(tr("Профиль сохранён (ревизия %1).").arg(profile.revision));
+    clearMessages();
     emit catalogChanged();
     return {{QStringLiteral("ok"), true},
             {QStringLiteral("revision"), profile.revision},
@@ -732,7 +734,7 @@ QVariantMap CatalogViewModel::duplicateProfile(
     if (!saveCatalog())
         return {{QStringLiteral("ok"), false}, {QStringLiteral("error"), lastError_}};
 
-    setNotice(tr("Профиль дублирован (отключён до проверки)."));
+    clearMessages();
     emit catalogChanged();
     return {{QStringLiteral("ok"), true}};
 }
@@ -751,7 +753,7 @@ bool CatalogViewModel::setProfileEnabled(const QString &providerId, const QStrin
         return false;
     const bool ok = saveCatalog();
     if (ok) {
-        setNotice(enabled ? tr("Модель включена.") : tr("Модель отключена."));
+        clearMessages();
         emit catalogChanged();
     }
     return ok;
@@ -768,7 +770,7 @@ QVariantMap CatalogViewModel::deleteProfile(const QString &providerId, const QSt
         return {{QStringLiteral("ok"), false}, {QStringLiteral("error"), tr("Профиль не найден.")}};
     if (!saveCatalog())
         return {{QStringLiteral("ok"), false}, {QStringLiteral("error"), lastError_}};
-    setNotice(tr("Профиль удалён."));
+    clearMessages();
     emit catalogChanged();
     return {{QStringLiteral("ok"), true}};
 }

@@ -211,6 +211,7 @@ void InspectorViewModel::rebuild(bool emitEdited)
     filteredValues_.clear();
     inputWarnings_.clear();
     hasSelectedProfile_ = false;
+    isFramesMode_ = false;
     hasBlockingIssues_ = false;
     blockingSummary_.clear();
 
@@ -234,6 +235,18 @@ void InspectorViewModel::rebuild(bool emitEdited)
         }
         if (!modeValid && !profile->modes.isEmpty())
             selectedMode_ = profile->modes.first().id;
+
+        for (const auto &m : profile->modes) {
+            if (m.id != selectedMode_)
+                continue;
+            for (const auto &inp : m.inputs) {
+                if (inp.role == domain::InputRole::FirstFrame || inp.role == domain::InputRole::LastFrame) {
+                    isFramesMode_ = true;
+                    break;
+                }
+            }
+            break;
+        }
 
         applyDefaultsForCurrentMode();
 

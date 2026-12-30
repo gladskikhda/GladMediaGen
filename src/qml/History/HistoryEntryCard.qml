@@ -16,8 +16,12 @@ Rectangle {
     required property string prompt
     required property string providerId
     required property string modelId
+    required property string modelShortName
     required property string mode
     required property string paramsSummary
+    required property string aspectRatio
+    required property string resolution
+    required property string durationText
     required property var attachments
     required property string state
     required property string stateLabel
@@ -28,12 +32,22 @@ Rectangle {
     required property bool isPaused
     required property var outputs
 
+    property real listContentY: 0
+    property real listHeight: 600
+    property string activeVideoKey: ""
     property bool promptExpanded: false
+
+    readonly property bool hasLongPrompt: cardRoot.prompt.length > 220
+    readonly property bool inViewport: (cardRoot.y + cardRoot.height) > cardRoot.listContentY
+                                       && cardRoot.y < (cardRoot.listContentY + cardRoot.listHeight)
+    readonly property string modelTooltip: cardRoot.providerId + " / " + cardRoot.modelId
+                                           + (cardRoot.mode.length > 0 ? " · " + cardRoot.mode : "")
 
     signal previewImageRequested(var outputObj)
     signal exportOutputRequested(string outputId)
     signal revealOutputRequested(string absPath)
     signal recoverOutputRequested(string requestId, string outputId)
+    signal videoActivated(string playerKey)
 
     radius: Theme.cardRadius
     color: Theme.cardSurface
@@ -47,32 +61,61 @@ Rectangle {
         anchors.margins: Theme.spacingMedium
         spacing: Theme.spacingSmall
 
-        // Header: time, model snapshot, status badge
+        // Prompt header with optional non-succeeded status badge
         RowLayout {
             Layout.fillWidth: true
             spacing: Theme.spacingSmall
+            visible: cardRoot.prompt.length > 0 || cardRoot.state !== "succeeded"
 
-            LLOLabel {
-                text: cardRoot.createdLocalText
-                font: Theme.caption
-                color: Theme.textMuted
+            Item {
+                Layout.fillWidth: true
+                visible: cardRoot.prompt.length > 0
+                implicitHeight: promptText.implicitHeight
+
+                LLOLabel {
+                    id: promptText
+                    width: parent.width
+                    text: cardRoot.prompt
+                    font: Theme.body
+                    color: Theme.textPrimary
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: cardRoot.promptExpanded ? -1 : 4
+                    elide: Text.ElideRight
+                    Accessible.name: text
+                }
+
+                // Subtle bottom fade when long prompt is collapsed (gvg08)
+                Rectangle {
+                    visible: cardRoot.hasLongPrompt && !cardRoot.promptExpanded
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    height: 22
+                    gradient: Gradient {
+                        GradientStop {
+                            position: 0.0
+                            color: Qt.rgba(Theme.cardSurface.r, Theme.cardSurface.g, Theme.cardSurface.b, 0.0)
+                        }
+                        GradientStop {
+                            position: 1.0
+                            color: Theme.cardSurface
+                        }
+                    }
+                }
             }
 
-            LLOLabel {
+            Item {
                 Layout.fillWidth: true
-                text: cardRoot.providerId + " / " + cardRoot.modelId
-                      + (cardRoot.mode.length > 0 ? " · " + cardRoot.mode : "")
-                font: Theme.caption
-                color: Theme.textSecondary
-                elide: Text.ElideRight
+                visible: cardRoot.prompt.length === 0
             }
 
             Rectangle {
+                visible: cardRoot.state !== "succeeded"
+                Layout.alignment: Qt.AlignTop
                 radius: Theme.controlRadius
-                color: cardRoot.state === "succeeded" ? Theme.diffAddedBg
-                       : (cardRoot.state === "failed" ? Theme.diffRemovedBg
+                color: cardRoot.state === "failed" ? Theme.diffRemovedBg
                        : (cardRoot.isUnknown || cardRoot.isPartial || cardRoot.isPaused
-                          ? Theme.warningBg : Theme.surfaceSunken))
+                          ? Theme.warningBg : Theme.surfaceSunken)
                 implicitHeight: statusLabel.implicitHeight + 4
                 implicitWidth: statusLabel.implicitWidth + 10
 
@@ -81,69 +124,75 @@ Rectangle {
                     anchors.centerIn: parent
                     text: cardRoot.stateLabel
                     font: Theme.caption
-                    color: cardRoot.state === "succeeded" ? Theme.diffAddedText
-                           : (cardRoot.state === "failed" ? Theme.diffRemovedText
-                           : Theme.textPrimary)
+                    color: cardRoot.state === "failed" ? Theme.diffRemovedText : Theme.textPrimary
                 }
             }
         }
 
-        // Prompt with expand/collapse
-        LLOLabel {
+        // Collapse / expand toggle + copy prompt icon for prompt block
+        RowLayout {
             Layout.fillWidth: true
-            visible: cardRoot.prompt.length > 0
-            text: cardRoot.prompt
-            font: Theme.body
-            color: Theme.textPrimary
-            wrapMode: Text.WordWrap
-            maximumLineCount: cardRoot.promptExpanded ? -1 : 4
-            elide: Text.ElideRight
-            Accessible.name: text
-        }
+            visible: cardRoot.hasLongPrompt || (cardRoot.attachments !== undefined && cardRoot.attachments.length > 0)
+            spacing: Theme.spacingSmall
 
-        LLOButton {
-            visible: cardRoot.prompt.length > 220
-            subtle: true
-            text: cardRoot.promptExpanded ? qsTr("Свернуть текст") : qsTr("Показать полностью")
-            activeFocusOnTab: true
-            onClicked: cardRoot.promptExpanded = !cardRoot.promptExpanded
-        }
+            ToolButton {
+                id: expandBtn
+                visible: cardRoot.hasLongPrompt
+                leftPadding: 0
+                rightPadding: 6
+                topPadding: 0
+                bottomPadding: 0
+                implicitHeight: 20
+                hoverEnabled: true
+                activeFocusOnTab: true
+                text: cardRoot.promptExpanded ? qsTr("Свернуть") : qsTr("Показать больше")
+                font: Theme.caption
+                Accessible.name: text
+                onClicked: cardRoot.promptExpanded = !cardRoot.promptExpanded
+                background: Item {}
+                contentItem: Text {
+                    text: expandBtn.text
+                    font: expandBtn.font
+                    color: expandBtn.hovered ? Theme.cardAccent : Theme.textSecondary
+                }
+            }
 
-        // Snapshot parameters (never live settings!)
-        LLOLabel {
-            Layout.fillWidth: true
-            visible: cardRoot.paramsSummary.length > 0
-            text: cardRoot.paramsSummary
-            font: Theme.monoSmall
-            color: Theme.textMuted
-            wrapMode: Text.WordWrap
-        }
+            Flow {
+                Layout.fillWidth: true
+                visible: cardRoot.attachments !== undefined && cardRoot.attachments.length > 0
+                spacing: Theme.spacingTiny
 
-        // Input attachment tags
-        Flow {
-            Layout.fillWidth: true
-            visible: cardRoot.attachments !== undefined && cardRoot.attachments.length > 0
-            spacing: Theme.spacingTiny
+                Repeater {
+                    model: cardRoot.attachments
+                    delegate: Rectangle {
+                        id: attChip
+                        required property var modelData
+                        radius: Theme.controlRadius
+                        color: attChip.modelData.missing ? Theme.warningBg : Theme.surfaceSunken
+                        implicitHeight: attText.implicitHeight + 3
+                        implicitWidth: attText.implicitWidth + 8
 
-            Repeater {
-                model: cardRoot.attachments
-                delegate: Rectangle {
-                    id: attChip
-                    required property var modelData
-                    radius: Theme.controlRadius
-                    color: attChip.modelData.missing ? Theme.warningBg : Theme.surfaceSunken
-                    implicitHeight: attText.implicitHeight + 4
-                    implicitWidth: attText.implicitWidth + 8
-
-                    LLOLabel {
-                        id: attText
-                        anchors.centerIn: parent
-                        text: attChip.modelData.tag
-                              + (attChip.modelData.missing ? " !" : "")
-                        font: Theme.monoSmall
-                        color: attChip.modelData.missing ? Theme.error : Theme.textSecondary
+                        LLOLabel {
+                            id: attText
+                            anchors.centerIn: parent
+                            text: attChip.modelData.tag + (attChip.modelData.missing ? " !" : "")
+                            font: Theme.monoSmall
+                            color: attChip.modelData.missing ? Theme.error : Theme.textSecondary
+                        }
                     }
                 }
+            }
+
+            IconToolButton {
+                visible: cardRoot.prompt.length > 0
+                iconName: "clipboard-copy"
+                iconSize: Theme.iconSizeSmall
+                implicitHeight: 20
+                ToolTip.visible: hovered
+                ToolTip.text: qsTr("Копировать текст запроса")
+                activeFocusOnTab: true
+                Accessible.name: ToolTip.text
+                onClicked: History.copyTextToClipboard(cardRoot.prompt)
             }
         }
 
@@ -166,7 +215,7 @@ Rectangle {
             }
         }
 
-        // Outputs
+        // Outputs (each with laconic icon toolbar + right-side meta pills)
         Repeater {
             model: cardRoot.outputs
 
@@ -174,7 +223,7 @@ Rectangle {
                 id: outCol
                 required property var modelData
                 Layout.fillWidth: true
-                spacing: Theme.spacingTiny
+                spacing: Theme.spacingSmall
 
                 // Missing output file state (R03)
                 Rectangle {
@@ -211,7 +260,7 @@ Rectangle {
                 Item {
                     visible: outCol.modelData.missing !== true && outCol.modelData.kind === "image"
                     Layout.fillWidth: true
-                    Layout.preferredHeight: Math.min(280, Math.max(120, imgPreview.paintedHeight))
+                    Layout.preferredHeight: Math.min(300, Math.max(120, imgPreview.paintedHeight))
                     implicitHeight: 200
 
                     Image {
@@ -219,10 +268,10 @@ Rectangle {
                         anchors.left: parent.left
                         anchors.top: parent.top
                         anchors.bottom: parent.bottom
-                        width: Math.min(parent.width, 460)
+                        width: Math.min(parent.width, 520)
                         fillMode: Image.PreserveAspectFit
                         source: outCol.modelData.fileUrl
-                        sourceSize.width: 480
+                        sourceSize.width: 520
                         asynchronous: true
                     }
 
@@ -235,9 +284,10 @@ Rectangle {
                     }
                 }
 
-                // Video / audio lazy player
+                // Inline video / audio lazy player (single-active & viewport stop)
                 VideoAudioPlayer {
                     Layout.fillWidth: true
+                    Layout.maximumWidth: 520
                     visible: outCol.modelData.missing !== true
                              && (outCol.modelData.kind === "video" || outCol.modelData.kind === "audio")
                     fileUrl: outCol.modelData.fileUrl
@@ -245,29 +295,85 @@ Rectangle {
                     mime: outCol.modelData.mime
                     kind: outCol.modelData.kind
                     formattedSize: outCol.modelData.formattedSize
+                    thumbnailUrl: outCol.modelData.thumbnailUrl !== undefined ? String(outCol.modelData.thumbnailUrl) : ""
+                    playerKey: cardRoot.requestId + ":" + outCol.modelData.id
+                    activePlayerKey: cardRoot.activeVideoKey
+                    inViewport: cardRoot.inViewport
+                    onActivationRequested: (k) => cardRoot.videoActivated(k)
                 }
 
-                // Output actions
+                // Laconic action bar (left: icon buttons with tooltips; right: compact info pills)
                 RowLayout {
+                    Layout.fillWidth: true
                     visible: outCol.modelData.missing !== true
-                    spacing: Theme.spacingSmall
+                    spacing: Theme.spacingTiny
 
-                    LLOButton {
-                        subtle: true
-                        text: qsTr("Показать в папке")
+                    IconToolButton {
+                        iconName: "clipboard-copy"
+                        iconSize: Theme.iconSizeSmall
+                        ToolTip.visible: hovered
+                        ToolTip.text: qsTr("Копировать файл")
                         activeFocusOnTab: true
-                        Accessible.name: text
-                        onClicked: cardRoot.revealOutputRequested(outCol.modelData.absPath)
+                        Accessible.name: ToolTip.text
+                        onClicked: History.copyOutputFileToClipboard(outCol.modelData.absPath)
                     }
-                    LLOButton {
-                        subtle: true
-                        text: qsTr("Сохранить как…")
+
+                    IconToolButton {
+                        iconName: "download"
+                        iconSize: Theme.iconSizeSmall
+                        ToolTip.visible: hovered
+                        ToolTip.text: qsTr("Сохранить как…")
                         activeFocusOnTab: true
-                        Accessible.name: text
+                        Accessible.name: ToolTip.text
                         onClicked: cardRoot.exportOutputRequested(outCol.modelData.id)
                     }
+
+                    IconToolButton {
+                        iconName: "folder"
+                        iconSize: Theme.iconSizeSmall
+                        ToolTip.visible: hovered
+                        ToolTip.text: qsTr("Показать в папке")
+                        activeFocusOnTab: true
+                        Accessible.name: ToolTip.text
+                        onClicked: cardRoot.revealOutputRequested(outCol.modelData.absPath)
+                    }
+
+                    IconToolButton {
+                        iconName: "rotate-ccw"
+                        iconSize: Theme.iconSizeSmall
+                        ToolTip.visible: hovered
+                        ToolTip.text: qsTr("Повторить запрос")
+                        activeFocusOnTab: true
+                        Accessible.name: qsTr("Восстановить запрос в редактор без отправки")
+                        onClicked: History.requestRerun(cardRoot.requestId)
+                    }
+
+                    Item { Layout.fillWidth: true }
+
+                    MetaPill {
+                        visible: cardRoot.modelShortName.length > 0
+                        text: cardRoot.modelShortName
+                        tooltip: cardRoot.modelTooltip
+                    }
+
+                    MetaPill {
+                        visible: cardRoot.aspectRatio.length > 0
+                        text: cardRoot.aspectRatio
+                    }
+
+                    MetaPill {
+                        visible: cardRoot.resolution.length > 0
+                        text: cardRoot.resolution
+                    }
+
+                    MetaPill {
+                        visible: cardRoot.durationText.length > 0
+                        text: cardRoot.durationText
+                    }
+
                     LLOLabel {
-                        text: outCol.modelData.formattedSize
+                        Layout.leftMargin: Theme.spacingTiny
+                        text: cardRoot.createdLocalText
                         font: Theme.caption
                         color: Theme.textMuted
                     }
@@ -275,14 +381,17 @@ Rectangle {
             }
         }
 
-        // Card-level actions
+        // Card-level footer for entries without outputs (queued / failed / paused / unknown)
         RowLayout {
             Layout.fillWidth: true
+            visible: cardRoot.outputs === undefined || cardRoot.outputs.length === 0
             spacing: Theme.spacingSmall
 
-            LLOButton {
-                subtle: true
-                text: qsTr("Повторить")
+            IconToolButton {
+                iconName: "rotate-ccw"
+                iconSize: Theme.iconSizeSmall
+                ToolTip.visible: hovered
+                ToolTip.text: qsTr("Повторить запрос")
                 activeFocusOnTab: true
                 Accessible.name: qsTr("Восстановить запрос в редактор без отправки")
                 onClicked: History.requestRerun(cardRoot.requestId)
@@ -305,6 +414,58 @@ Rectangle {
             }
 
             Item { Layout.fillWidth: true }
+
+            MetaPill {
+                visible: cardRoot.modelShortName.length > 0
+                text: cardRoot.modelShortName
+                tooltip: cardRoot.modelTooltip
+            }
+
+            MetaPill {
+                visible: cardRoot.aspectRatio.length > 0
+                text: cardRoot.aspectRatio
+            }
+
+            MetaPill {
+                visible: cardRoot.resolution.length > 0
+                text: cardRoot.resolution
+            }
+
+            MetaPill {
+                visible: cardRoot.durationText.length > 0
+                text: cardRoot.durationText
+            }
+
+            LLOLabel {
+                Layout.leftMargin: Theme.spacingTiny
+                text: cardRoot.createdLocalText
+                font: Theme.caption
+                color: Theme.textMuted
+            }
+        }
+    }
+
+    component MetaPill: Rectangle {
+        id: pillRoot
+        property string text: ""
+        property string tooltip: ""
+
+        radius: Theme.controlRadius
+        color: Theme.surfaceSunken
+        implicitHeight: pillLabel.implicitHeight + 4
+        implicitWidth: pillLabel.implicitWidth + 10
+
+        HoverHandler { id: pillHover }
+        ToolTip.visible: pillHover.hovered && pillRoot.tooltip.length > 0
+        ToolTip.text: pillRoot.tooltip
+        ToolTip.delay: 300
+
+        LLOLabel {
+            id: pillLabel
+            anchors.centerIn: parent
+            text: pillRoot.text
+            font: Theme.caption
+            color: Theme.textSecondary
         }
     }
 }

@@ -361,6 +361,58 @@ private slots:
         }
         QVERIFY(scannedFiles > 20);
     }
+
+    void testMultimodalVideoAndAudioReferencesSerialization()
+    {
+        const auto profRes = catalog::parseAndValidateProfile(loadProfileJson(QStringLiteral("kodikrouter/happywan.json")));
+        QVERIFY(profRes.ok());
+        const domain::ModelProfile &prof = profRes.value();
+
+        const QByteArray png = syntheticPngBytes();
+        const QByteArray mp4 = syntheticMp4Bytes();
+        const QByteArray wav = QByteArrayLiteral("RIFF\x24\x00\x00\x00WAVEfmt ");
+
+        QHash<domain::AssetId, domain::Asset> assets;
+        assets.insert(QStringLiteral("a-img"), {QStringLiteral("a-img"), domain::AssetKind::Image, QStringLiteral("assets/1.png"), QStringLiteral("1.png"), QStringLiteral("image/png"), png.size(), QStringLiteral("h1"), std::nullopt});
+        assets.insert(QStringLiteral("a-vid"), {QStringLiteral("a-vid"), domain::AssetKind::Video, QStringLiteral("assets/2.mp4"), QStringLiteral("2.mp4"), QStringLiteral("video/mp4"), mp4.size(), QStringLiteral("h2"), 2000});
+        assets.insert(QStringLiteral("a-aud"), {QStringLiteral("a-aud"), domain::AssetKind::Audio, QStringLiteral("assets/3.wav"), QStringLiteral("3.wav"), QStringLiteral("audio/wav"), wav.size(), QStringLiteral("h3"), 1000});
+
+        domain::Draft draft;
+        draft.providerId = prof.provider.id;
+        draft.modelId = prof.modelId;
+        draft.mode = QStringLiteral("reference");
+        draft.prompt = QStringLiteral("Use @image1 @video1 @audio1");
+        draft.bindings = {
+            {QStringLiteral("@image1"), QStringLiteral("a-img"), domain::InputRole::Reference},
+            {QStringLiteral("@video1"), QStringLiteral("a-vid"), domain::InputRole::Reference},
+            {QStringLiteral("@audio1"), QStringLiteral("a-aud"), domain::InputRole::Reference},
+        };
+
+        catalog::ModelCatalog cat;
+        const auto issues = cat.validateWithAssets(draft, prof, assets);
+        QVERIFY2(issues.isEmpty(), qPrintable(issues.isEmpty() ? QString() : issues.first().safeMessage));
+
+        catalog::DeclarativeAdapter adapter([&](const domain::Asset &a) -> domain::Result<QByteArray> {
+            if (a.kind == domain::AssetKind::Image) return domain::Result<QByteArray>::success(png);
+            if (a.kind == domain::AssetKind::Video) return domain::Result<QByteArray>::success(mp4);
+            return domain::Result<QByteArray>::success(wav);
+        });
+        domain::RequestSnapshot snap;
+        snap.requestId = QStringLiteral("req-mm-1");
+        snap.prompt = draft.prompt;
+        snap.mode = draft.mode;
+        snap.bindings = draft.bindings;
+        snap.assets = {assets.value(QStringLiteral("a-img")), assets.value(QStringLiteral("a-vid")), assets.value(QStringLiteral("a-aud"))};
+
+        const auto planRes = adapter.build(snap, prof);
+        QVERIFY(planRes.ok());
+        const QJsonObject body = QJsonDocument::fromJson(planRes.value().body).object();
+        const QJsonArray refs = body.value(QStringLiteral("input_references")).toArray();
+        QCOMPARE(refs.size(), 3);
+        QCOMPARE(refs[0].toObject().value(QStringLiteral("type")).toString(), QStringLiteral("image_url"));
+        QCOMPARE(refs[1].toObject().value(QStringLiteral("type")).toString(), QStringLiteral("video_url"));
+        QCOMPARE(refs[2].toObject().value(QStringLiteral("type")).toString(), QStringLiteral("audio_url"));
+    }
 };
 
 QTEST_MAIN(TestProviderMatrixContracts)

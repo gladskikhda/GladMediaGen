@@ -8,18 +8,17 @@ import GladMediaGen
 
 import "../Common"
 
-// Zoom/pan logic adapted from GladOCR@d3c9d4fdba4748b512d29a958222168f8eacbb95 (src/qml/MainWindow/ImagePreview.qml).
-Dialog {
+// Independent preview window (gvg01); zoom/pan logic adapted from GladOCR@d3c9d4fdba4748b512d29a958222168f8eacbb95.
+Window {
     id: viewerRoot
 
-    modal: true
-    standardButtons: Dialog.NoButton
-    closePolicy: Popup.CloseOnEscape
-    width: Overlay.overlay ? Math.min(960, Overlay.overlay.width - 48) : 820
-    height: Overlay.overlay ? Math.min(720, Overlay.overlay.height - 48) : 620
-    x: Overlay.overlay ? (Overlay.overlay.width - width) / 2 : 0
-    y: Overlay.overlay ? (Overlay.overlay.height - height) / 2 : 0
-    padding: 0
+    visible: false
+    title: viewerRoot.titleText
+    width: 720
+    height: 540
+    minimumWidth: 360
+    minimumHeight: 280
+    color: Theme.cardSurface
 
     property string imageUrl: ""
     property string absPath: ""
@@ -30,6 +29,7 @@ Dialog {
     readonly property real maxZoom: 8.0
     property real panX: 0.0
     property real panY: 0.0
+    property bool _placedOnce: false
 
     signal exportRequested(string outputId)
     signal revealRequested(string absPath)
@@ -40,7 +40,19 @@ Dialog {
         imageUrl = outputObj.fileUrl !== undefined ? outputObj.fileUrl : ""
         titleText = outputObj.relPath !== undefined ? outputObj.relPath : qsTr("Просмотр изображения")
         resetView()
-        open()
+        if (!viewerRoot._placedOnce) {
+            const rect = WindowPlacement.firstStart(viewerRoot, 720, 540)
+            if (rect.width > 0 && rect.height > 0) {
+                viewerRoot.x = rect.x
+                viewerRoot.y = rect.y
+                viewerRoot.width = rect.width
+                viewerRoot.height = rect.height
+            }
+            viewerRoot._placedOnce = true
+        }
+        viewerRoot.show()
+        viewerRoot.raise()
+        viewerRoot.requestActivate()
     }
 
     function resetView() {
@@ -69,139 +81,168 @@ Dialog {
         clampPan()
     }
 
-    background: Rectangle {
-        color: Theme.cardSurface
-        border.color: Theme.border
-        border.width: 1
-        radius: Theme.dialogRadius
+    Shortcut {
+        sequence: StandardKey.Cancel
+        enabled: viewerRoot.visible
+        onActivated: viewerRoot.close()
     }
 
-    header: RowLayout {
-        spacing: Theme.spacingSmall
-        implicitHeight: 40
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 0
 
-        LLOLabel {
-            Layout.fillWidth: true
-            Layout.leftMargin: Theme.spacingMedium
-            text: viewerRoot.titleText
-            font: Theme.bodySmall
-            color: Theme.textPrimary
-            elide: Text.ElideMiddle
-        }
-
-        LLOButton {
-            subtle: true
-            text: "−"
-            activeFocusOnTab: true
-            Accessible.name: qsTr("Уменьшить масштаб")
-            onClicked: viewerRoot.adjustZoom(0.8)
-        }
-        LLOLabel {
-            text: Math.round(viewerRoot.zoom * 100) + "%"
-            font: Theme.caption
-            color: Theme.textSecondary
-        }
-        LLOButton {
-            subtle: true
-            text: "+"
-            activeFocusOnTab: true
-            Accessible.name: qsTr("Увеличить масштаб")
-            onClicked: viewerRoot.adjustZoom(1.25)
-        }
-        LLOButton {
-            subtle: true
-            text: qsTr("Вписать")
-            activeFocusOnTab: true
-            Accessible.name: qsTr("Вписать изображение в окно")
-            onClicked: viewerRoot.resetView()
-        }
-        IconToolButton {
-            Layout.rightMargin: Theme.spacingSmall
-            iconName: "x"
-            ToolTip.visible: hovered
-            ToolTip.text: qsTr("Закрыть")
-            activeFocusOnTab: true
-            Accessible.name: ToolTip.text
-            onClicked: viewerRoot.close()
-        }
-    }
-
-    contentItem: Item {
-        id: viewport
-        clip: true
-
+        // Top toolbar
         Rectangle {
-            anchors.fill: parent
-            color: Theme.surfaceSunken
-        }
+            Layout.fillWidth: true
+            Layout.preferredHeight: 40
+            color: Theme.panelHeaderBg
 
-        Image {
-            id: fullImage
-            anchors.centerIn: parent
-            width: viewport.width
-            height: viewport.height
-            fillMode: Image.PreserveAspectFit
-            source: viewerRoot.imageUrl
-            asynchronous: true
-            scale: viewerRoot.zoom
-            transform: Translate {
-                x: viewerRoot.panX
-                y: viewerRoot.panY
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: Theme.spacingMedium
+                anchors.rightMargin: Theme.spacingSmall
+                spacing: Theme.spacingSmall
+
+                LLOLabel {
+                    Layout.fillWidth: true
+                    text: viewerRoot.titleText
+                    font: Theme.bodySmall
+                    color: Theme.textPrimary
+                    elide: Text.ElideMiddle
+                }
+
+                LLOButton {
+                    subtle: true
+                    text: "−"
+                    activeFocusOnTab: true
+                    Accessible.name: qsTr("Уменьшить масштаб")
+                    onClicked: viewerRoot.adjustZoom(0.8)
+                }
+                LLOLabel {
+                    text: Math.round(viewerRoot.zoom * 100) + "%"
+                    font: Theme.caption
+                    color: Theme.textSecondary
+                }
+                LLOButton {
+                    subtle: true
+                    text: "+"
+                    activeFocusOnTab: true
+                    Accessible.name: qsTr("Увеличить масштаб")
+                    onClicked: viewerRoot.adjustZoom(1.25)
+                }
+                LLOButton {
+                    subtle: true
+                    text: qsTr("Вписать")
+                    activeFocusOnTab: true
+                    Accessible.name: qsTr("Вписать изображение в окно")
+                    onClicked: viewerRoot.resetView()
+                }
+            }
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: 1
+                color: Theme.divider
             }
         }
 
-        MouseArea {
-            anchors.fill: parent
-            property real lastX: 0
-            property real lastY: 0
-            onPressed: (mouse) => {
-                lastX = mouse.x
-                lastY = mouse.y
-            }
-            onPositionChanged: (mouse) => {
-                if (!(pressedButtons & Qt.LeftButton))
-                    return
-                viewerRoot.panX += mouse.x - lastX
-                viewerRoot.panY += mouse.y - lastY
-                lastX = mouse.x
-                lastY = mouse.y
-                viewerRoot.clampPan()
-            }
-            onWheel: (wheel) => {
-                const factor = wheel.angleDelta.y > 0 ? 1.15 : 0.87
-                viewerRoot.adjustZoom(factor)
-                wheel.accepted = true
-            }
-            onDoubleClicked: viewerRoot.resetView()
-        }
-    }
+        // Viewport
+        Item {
+            id: viewport
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            clip: true
 
-    footer: RowLayout {
-        spacing: Theme.spacingSmall
-        implicitHeight: 44
+            Rectangle {
+                anchors.fill: parent
+                color: Theme.surfaceSunken
+            }
 
-        LLOButton {
-            Layout.leftMargin: Theme.spacingMedium
-            subtle: true
-            text: qsTr("Показать в папке")
-            activeFocusOnTab: true
-            Accessible.name: text
-            onClicked: viewerRoot.revealRequested(viewerRoot.absPath)
+            Image {
+                id: fullImage
+                anchors.centerIn: parent
+                width: viewport.width
+                height: viewport.height
+                fillMode: Image.PreserveAspectFit
+                source: viewerRoot.imageUrl
+                asynchronous: true
+                scale: viewerRoot.zoom
+                transform: Translate {
+                    x: viewerRoot.panX
+                    y: viewerRoot.panY
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                property real lastX: 0
+                property real lastY: 0
+                onPressed: (mouse) => {
+                    lastX = mouse.x
+                    lastY = mouse.y
+                }
+                onPositionChanged: (mouse) => {
+                    if (!(pressedButtons & Qt.LeftButton))
+                        return
+                    viewerRoot.panX += mouse.x - lastX
+                    viewerRoot.panY += mouse.y - lastY
+                    lastX = mouse.x
+                    lastY = mouse.y
+                    viewerRoot.clampPan()
+                }
+                onWheel: (wheel) => {
+                    const factor = wheel.angleDelta.y > 0 ? 1.15 : 0.87
+                    viewerRoot.adjustZoom(factor)
+                    wheel.accepted = true
+                }
+                onDoubleClicked: viewerRoot.resetView()
+            }
         }
-        LLOButton {
-            subtle: true
-            text: qsTr("Сохранить как…")
-            activeFocusOnTab: true
-            Accessible.name: text
-            onClicked: viewerRoot.exportRequested(viewerRoot.outputId)
-        }
-        Item { Layout.fillWidth: true }
-        LLOButton {
-            Layout.rightMargin: Theme.spacingMedium
-            text: qsTr("Закрыть")
-            activeFocusOnTab: true
-            Accessible.name: text
-            onClicked: viewerRoot.close()
+
+        // Footer
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 44
+            color: Theme.panelHeaderBg
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                height: 1
+                color: Theme.divider
+            }
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: Theme.spacingMedium
+                anchors.rightMargin: Theme.spacingMedium
+                spacing: Theme.spacingSmall
+
+                LLOButton {
+                    subtle: true
+                    text: qsTr("Показать в папке")
+                    activeFocusOnTab: true
+                    Accessible.name: text
+                    onClicked: viewerRoot.revealRequested(viewerRoot.absPath)
+                }
+                LLOButton {
+                    subtle: true
+                    text: qsTr("Сохранить как…")
+                    activeFocusOnTab: true
+                    Accessible.name: text
+                    onClicked: viewerRoot.exportRequested(viewerRoot.outputId)
+                }
+                Item { Layout.fillWidth: true }
+                LLOButton {
+                    text: qsTr("Закрыть")
+                    activeFocusOnTab: true
+                    Accessible.name: text
+                    onClicked: viewerRoot.close()
+                }
+            }
         }
     }
 }
