@@ -14,7 +14,7 @@ Item {
 
     property string _pendingRole: "first_frame"
 
-    implicitHeight: rowLayout.implicitHeight
+    implicitHeight: 74
 
     RowLayout {
         id: rowLayout
@@ -22,9 +22,8 @@ Item {
         spacing: Theme.spacingSmall
 
         FrameSlotCard {
-            Layout.fillWidth: true
-            slotNumber: "1"
             slotTitle: qsTr("Первый кадр")
+            slotShortTitle: qsTr("Первый")
             roleName: "first_frame"
             attachment: Composer.firstFrameAttachment
             onBrowseRequested: (r) => {
@@ -37,7 +36,6 @@ Item {
 
         IconToolButton {
             Layout.alignment: Qt.AlignVCenter
-            Layout.topMargin: 18
             iconName: "arrow-left-right"
             iconSize: Theme.iconSizeMedium
             enabled: Composer.firstFrameAttachment.assetId !== undefined
@@ -50,9 +48,8 @@ Item {
         }
 
         FrameSlotCard {
-            Layout.fillWidth: true
-            slotNumber: "2"
             slotTitle: qsTr("Последний кадр")
+            slotShortTitle: qsTr("Последний")
             roleName: "last_frame"
             attachment: Composer.lastFrameAttachment
             onBrowseRequested: (r) => {
@@ -62,13 +59,17 @@ Item {
             onFileDropped: (r, url) => Composer.attachFileToFrameSlot(r, url)
             onClearRequested: (r) => Composer.clearFrameSlot(r)
         }
+
+        Item {
+            Layout.fillWidth: true
+        }
     }
 
-    component FrameSlotCard: ColumnLayout {
+    component FrameSlotCard: Rectangle {
         id: slotRoot
 
-        property string slotNumber: "1"
         property string slotTitle: ""
+        property string slotShortTitle: ""
         property string roleName: "first_frame"
         property var attachment: ({})
 
@@ -81,128 +82,118 @@ Item {
         signal fileDropped(string role, string url)
         signal clearRequested(string role)
 
-        spacing: Theme.spacingTiny
+        Layout.preferredWidth: 88
+        Layout.minimumWidth: 88
+        Layout.maximumWidth: 88
+        Layout.preferredHeight: 74
+        Layout.minimumHeight: 74
+        Layout.maximumHeight: 74
+        radius: Theme.radius
+        color: slotDrop.containsDrag ? Theme.cardAccentBg
+               : (slotHover.hovered ? Theme.selected : Theme.surfaceSunken)
+        border.width: slotDrop.containsDrag ? 1 : (slotRoot.filled ? 0 : 1)
+        border.color: slotDrop.containsDrag ? Theme.cardAccent : Theme.divider
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Theme.spacingSmall
+        HoverHandler {
+            id: slotHover
+        }
 
-            Rectangle {
-                implicitWidth: 18
-                implicitHeight: 18
-                radius: Theme.controlRadius
-                color: Theme.surfaceSunken
-
-                LLOLabel {
-                    anchors.centerIn: parent
-                    text: slotRoot.slotNumber
-                    font: Theme.caption
-                    color: Theme.textSecondary
+        DropArea {
+            id: slotDrop
+            anchors.fill: parent
+            keys: ["text/uri-list"]
+            onDropped: (drop) => {
+                if (drop.hasUrls && drop.urls.length > 0) {
+                    slotRoot.fileDropped(slotRoot.roleName, drop.urls[0].toString())
+                    drop.acceptProposedAction()
                 }
-            }
-
-            LLOLabel {
-                Layout.fillWidth: true
-                text: slotRoot.slotTitle
-                font: Theme.caption
-                color: Theme.textPrimary
-                elide: Text.ElideRight
             }
         }
 
-        Rectangle {
-            id: zone
-            Layout.fillWidth: true
-            Layout.preferredHeight: 84
-            radius: Theme.radius
-            color: slotDrop.containsDrag ? Theme.cardAccentBg
-                   : (slotHover.hovered ? Theme.selected : Theme.surfaceSunken)
-            border.width: slotDrop.containsDrag ? 1 : (slotRoot.filled ? 0 : 1)
-            border.color: slotDrop.containsDrag ? Theme.cardAccent : Theme.divider
-            clip: true
+        ToolTip.visible: slotHover.hovered
+        ToolTip.text: slotRoot.filled
+                      ? (slotRoot.attachment.tooltipText !== undefined && String(slotRoot.attachment.tooltipText).length > 0
+                         ? String(slotRoot.attachment.tooltipText)
+                         : slotRoot.slotTitle)
+                      : qsTr("%1 — нажмите или перетащите изображение").arg(slotRoot.slotTitle)
+        ToolTip.delay: 350
 
-            HoverHandler {
-                id: slotHover
-            }
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: Theme.spacingTiny
+            spacing: 2
 
-            DropArea {
-                id: slotDrop
-                anchors.fill: parent
-                keys: ["text/uri-list"]
-                onDropped: (drop) => {
-                    if (drop.hasUrls && drop.urls.length > 0) {
-                        slotRoot.fileDropped(slotRoot.roleName, drop.urls[0].toString())
-                        drop.acceptProposedAction()
-                    }
+            Item {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+
+                Image {
+                    anchors.fill: parent
+                    visible: slotRoot.filled && slotRoot.attachment.thumbnailUrl !== undefined
+                             && String(slotRoot.attachment.thumbnailUrl).length > 0
+                    source: slotRoot.filled && slotRoot.attachment.thumbnailUrl !== undefined
+                            ? String(slotRoot.attachment.thumbnailUrl) : ""
+                    sourceSize.width: 160
+                    sourceSize.height: 120
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
                 }
-            }
-
-            // Filled image preview
-            Image {
-                anchors.fill: parent
-                visible: slotRoot.filled && slotRoot.attachment.thumbnailUrl !== undefined
-                         && String(slotRoot.attachment.thumbnailUrl).length > 0
-                source: slotRoot.filled && slotRoot.attachment.thumbnailUrl !== undefined
-                        ? String(slotRoot.attachment.thumbnailUrl) : ""
-                sourceSize.width: 320
-                sourceSize.height: 180
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-            }
-
-            // Empty placeholder
-            ColumnLayout {
-                anchors.centerIn: parent
-                visible: !slotRoot.filled
-                spacing: Theme.spacingTiny
 
                 Icon {
-                    Layout.alignment: Qt.AlignHCenter
+                    anchors.centerIn: parent
+                    visible: !slotRoot.filled
                     name: "plus"
                     size: Theme.iconSizeLarge
                     color: Theme.textSecondary
                 }
 
-                LLOLabel {
-                    Layout.alignment: Qt.AlignHCenter
-                    text: qsTr("Добавьте изображение")
-                    font: Theme.caption
-                    color: Theme.textSecondary
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Выбрать изображение: %1").arg(slotRoot.slotTitle)
+                    onClicked: slotRoot.browseRequested(slotRoot.roleName)
+                }
+
+                ToolButton {
+                    id: clearBtn
+                    visible: slotRoot.filled
+                    anchors.top: parent.top
+                    anchors.right: parent.right
+                    anchors.margins: 1
+                    width: 18
+                    height: 18
+                    padding: 0
+                    hoverEnabled: true
+                    activeFocusOnTab: true
+                    Accessible.name: qsTr("Убрать %1").arg(slotRoot.slotTitle)
+                    onClicked: slotRoot.clearRequested(slotRoot.roleName)
+                    background: Rectangle {
+                        radius: 9
+                        color: clearBtn.hovered ? Theme.error : Theme.cardSurface
+                        opacity: 0.9
+                    }
+                    contentItem: Icon {
+                        anchors.centerIn: parent
+                        name: "x"
+                        size: 10
+                        color: clearBtn.hovered ? Theme.cardSurface : Theme.textPrimary
+                    }
                 }
             }
 
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                Accessible.role: Accessible.Button
-                Accessible.name: qsTr("Выбрать изображение: %1").arg(slotRoot.slotTitle)
-                onClicked: slotRoot.browseRequested(slotRoot.roleName)
-            }
-
-            ToolButton {
-                id: clearBtn
-                visible: slotRoot.filled
-                anchors.top: parent.top
-                anchors.right: parent.right
-                anchors.margins: Theme.spacingSmall
-                width: 20
-                height: 20
-                padding: 0
-                hoverEnabled: true
-                activeFocusOnTab: true
-                Accessible.name: qsTr("Убрать %1").arg(slotRoot.slotTitle)
-                onClicked: slotRoot.clearRequested(slotRoot.roleName)
-                background: Rectangle {
-                    radius: 10
-                    color: clearBtn.hovered ? Theme.error : Theme.cardSurface
-                    opacity: 0.92
-                }
-                contentItem: Icon {
-                    anchors.centerIn: parent
-                    name: "x"
-                    size: 11
-                    color: clearBtn.hovered ? Theme.cardSurface : Theme.textPrimary
-                }
+            Text {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 18
+                text: slotRoot.slotShortTitle
+                font: Theme.caption
+                color: Theme.textSecondary
+                elide: Text.ElideRight
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                wrapMode: Text.NoWrap
+                maximumLineCount: 1
             }
         }
     }

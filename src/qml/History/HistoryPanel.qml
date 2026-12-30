@@ -177,6 +177,13 @@ Item {
                         panelRoot._pendingRecoverOutputId = outputId
                         recoverDialog.open()
                     }
+                    onDeleteEntryRequested: (requestId) => {
+                        if (panelRoot.activeVideoKey.indexOf(requestId + ":") === 0)
+                            panelRoot.activeVideoKey = ""
+                        const info = History.prepareTrashEntry(requestId)
+                        if (info.ok)
+                            trashEntryDialog.openFor(info)
+                    }
                 }
             }
 
@@ -207,6 +214,11 @@ Item {
             exportDialog.open()
         }
         onRevealRequested: (absPath) => History.revealOutputInFolder(absPath)
+    }
+
+    TrashEntryDialog {
+        id: trashEntryDialog
+        onConfirmed: (requestId) => History.trashEntry(requestId)
     }
 
     FileDialog {

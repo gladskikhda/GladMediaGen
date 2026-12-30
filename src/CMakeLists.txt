@@ -238,6 +238,7 @@ set(GLADMEDIAGEN_QML_FILES
     qml/History/HistoryEntryCard.qml
     qml/History/HistoryPanel.qml
     qml/History/ImageViewerDialog.qml
+    qml/History/TrashEntryDialog.qml
     qml/History/VideoAudioPlayer.qml
     qml/Inspector/InspectorPanel.qml
     qml/Settings/InterfaceSection.qml

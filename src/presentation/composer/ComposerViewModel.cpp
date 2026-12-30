@@ -974,6 +974,37 @@ bool ComposerViewModel::removeAttachment(const QString &tag)
     return false;
 }
 
+bool ComposerViewModel::clearDraft()
+{
+    if (!canEdit())
+        return false;
+
+    const bool hasAnything = !draft_.prompt.isEmpty()
+                             || !draft_.bindings.isEmpty()
+                             || !assetsById_.isEmpty()
+                             || !activeImports_.isEmpty()
+                             || !errorEntries_.isEmpty();
+    if (!hasAnything)
+        return false;
+
+    cancelAllImports();
+    activeImports_.clear();
+    errorEntries_.clear();
+    draft_.prompt.clear();
+    draft_.bindings.clear();
+    assetsById_.clear();
+
+    for (const auto kind : {domain::AssetKind::Image, domain::AssetKind::Video, domain::AssetKind::Audio})
+        draft_.nextTags.insert(kind, 1);
+
+    rebuildPendingAndErrorLists();
+    rebuildAttachmentLists();
+    emit promptChanged();
+    markDirty();
+    recomputeValidation();
+    return true;
+}
+
 bool ComposerViewModel::setAttachmentRole(const QString &tag, const QString &roleStr)
 {
     if (!canEdit())
@@ -1054,9 +1085,14 @@ QVariantMap ComposerViewModel::autocompleteForCursor(const QString &text, int cu
         const QString bare = b.tag.mid(1);
         if (ctx.prefix.isEmpty() || bare.startsWith(ctx.prefix, Qt::CaseInsensitive)) {
             const AssetMeta meta = assetsById_.value(b.assetId);
+            domain::AssetKind kind = meta.asset.kind;
+            if (meta.asset.id.isEmpty())
+                PromptTagParser::parseTagNumber(b.tag, &kind);
             QVariantMap item;
             item.insert(QStringLiteral("tag"), b.tag);
             item.insert(QStringLiteral("name"), meta.asset.originalName);
+            item.insert(QStringLiteral("kind"), kindToString(kind));
+            item.insert(QStringLiteral("thumbnailUrl"), meta.thumbnailUrl.toString());
             suggestions.append(item);
         }
     }

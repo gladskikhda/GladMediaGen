@@ -50,6 +50,7 @@ public:
     bool hasActiveJobs(const QString &id) const;
 
     const IWritePolicy *writePolicy() const { return writePolicy_; }
+    ITrashBackend *trashBackend() const { return trashBackend_; }
     domain::IClock &clock() const { return clock_; }
 
 private:

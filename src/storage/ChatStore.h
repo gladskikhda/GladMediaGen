@@ -32,6 +32,7 @@ public:
         const domain::JobPatch &patch) override;
 
     domain::Result<domain::Draft> loadDraft(const domain::ChatId &chatId) const;
+    domain::Status trashEntry(const domain::ChatId &chatId, const domain::RequestId &requestId);
     bool hasCommittedDraftRevision(const domain::ChatId &chatId, domain::Revision revision) const;
 
 private:

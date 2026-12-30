@@ -210,6 +210,64 @@ private slots:
         QCOMPARE(vm.imageAttachments().size(), 1);
     }
 
+    void testClearDraftAndAutocompleteMetadata()
+    {
+        testsupport::TempDirGuard tmp;
+        QVERIFY(tmp.isValid());
+        testsupport::FakeClock clock;
+        testsupport::DeterministicIdGenerator ids(QStringLiteral("clr"));
+        storage::WorkspaceStore ws(tmp.filePath(QStringLiteral("app")), clock, ids);
+        storage::ChatStore cs(ws, clock);
+        media::MediaStore ms(ws, ids, tmp.filePath(QStringLiteral("thumbs")));
+        presentation::ComposerViewModel vm(ws, cs, ms, ids);
+
+        const auto p = ws.createProject(tmp.filePath(QStringLiteral("P")), QStringLiteral("Clear"));
+        const auto c = ws.createChat(p.value().id, QStringLiteral("C"));
+        vm.setActiveChat(c.value().id);
+
+        vm.updateModelSelection(
+            QStringLiteral("demo"),
+            QStringLiteral("demo/video"),
+            QStringLiteral("reference"),
+            {{QStringLiteral("duration"), 5}});
+        vm.attachFiles({
+            fixturePath(QStringLiteral("sample.png")),
+            fixturePath(QStringLiteral("sample.mp4")),
+        });
+        QVERIFY(waitForImports(vm, 10000));
+        vm.setPrompt(QStringLiteral("Use @image1 and @video1"));
+
+        const QVariantMap ac = vm.autocompleteForCursor(QStringLiteral("@"), 1);
+        QVERIFY(ac.value(QStringLiteral("active")).toBool());
+        const QVariantList suggestions = ac.value(QStringLiteral("suggestions")).toList();
+        QCOMPARE(suggestions.size(), 2);
+        QSet<QString> kinds;
+        for (const auto &v : suggestions) {
+            const QVariantMap item = v.toMap();
+            kinds.insert(item.value(QStringLiteral("kind")).toString());
+            QVERIFY(item.contains(QStringLiteral("thumbnailUrl")));
+        }
+        QVERIFY(kinds.contains(QStringLiteral("image")));
+        QVERIFY(kinds.contains(QStringLiteral("video")));
+
+        QVERIFY(vm.clearDraft());
+        QVERIFY(vm.prompt().isEmpty());
+        QVERIFY(vm.allAttachments().isEmpty());
+        QVERIFY(!vm.clearDraft());
+
+        // Model selection and parameters stay intact after clearing draft.
+        QCOMPARE(vm.selectedProviderId(), QStringLiteral("demo"));
+        QCOMPARE(vm.selectedModelId(), QStringLiteral("demo/video"));
+        QCOMPARE(vm.selectedMode(), QStringLiteral("reference"));
+        QCOMPARE(vm.parameterValues().value(QStringLiteral("duration")).toInt(), 5);
+
+        // Next attached image resets cleanly to @image1.
+        vm.attachFiles({fixturePath(QStringLiteral("sample.png"))});
+        QVERIFY(waitForImports(vm));
+        QCOMPARE(vm.imageAttachments().first().toMap().value(QStringLiteral("tag")).toString(),
+                 QStringLiteral("@image1"));
+    }
+
     void testAutosaveSwitchRestartAndConflictSafety()
     {
         testsupport::TempDirGuard tmp;

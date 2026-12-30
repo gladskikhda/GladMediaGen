@@ -129,6 +129,7 @@ public:
     Q_INVOKABLE bool pasteImageFromClipboard();
 
     Q_INVOKABLE bool removeAttachment(const QString &tag);
+    Q_INVOKABLE bool clearDraft();
     Q_INVOKABLE bool setAttachmentRole(const QString &tag, const QString &roleStr);
     Q_INVOKABLE void removeBrokenTagFromPrompt(const QString &tag);
     Q_INVOKABLE void replaceBrokenTagInPrompt(const QString &oldTag, const QString &newTag);

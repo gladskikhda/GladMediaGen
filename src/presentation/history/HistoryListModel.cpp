@@ -127,6 +127,17 @@ bool HistoryListModel::upsertEntry(const EntryItem &item)
     return true;
 }
 
+bool HistoryListModel::removeEntry(const QString &requestId)
+{
+    const int idx = indexOfRequest(requestId);
+    if (idx < 0)
+        return false;
+    beginRemoveRows(QModelIndex(), idx, idx);
+    items_.removeAt(idx);
+    endRemoveRows();
+    return true;
+}
+
 bool HistoryListModel::updateOutputThumbnail(
     const QString &requestId,
     const QString &outputId,

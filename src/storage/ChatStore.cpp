@@ -665,6 +665,85 @@ domain::Result<QList<domain::HistoryEntry>> ChatStore::page(
     return domain::Result<QList<domain::HistoryEntry>>::success(all.mid(startIdx, capped));
 }
 
+domain::Status ChatStore::trashEntry(const domain::ChatId &chatId, const domain::RequestId &requestId)
+{
+    if (!domain::isSafePathSegment(requestId)) {
+        return domain::Status::failure(domain::Error{
+            domain::ErrorCode::ValidationFailed,
+            QStringLiteral("requestId"),
+            QStringLiteral("Invalid requestId"),
+            domain::RetryKind::Never,
+        });
+    }
+
+    const QString chatPath = workspace_.chatDir(chatId);
+    if (chatPath.isEmpty()) {
+        return domain::Status::failure(domain::Error{
+            domain::ErrorCode::MissingAsset,
+            QStringLiteral("chatId"),
+            QStringLiteral("Chat not found"),
+            domain::RetryKind::Never,
+        });
+    }
+
+    const domain::ProjectId projectId = workspace_.projectIdForChat(chatId);
+    if (workspace_.isProjectReadOnly(projectId)) {
+        return domain::Status::failure(domain::Error{
+            domain::ErrorCode::Conflict,
+            std::nullopt,
+            QStringLiteral("Проект открыт только для чтения."),
+            domain::RetryKind::Never,
+        });
+    }
+
+    const QString entriesPath = QDir(chatPath).filePath(QStringLiteral("entries"));
+    const QString entryDir = QDir(entriesPath).filePath(requestId);
+    if (!domain::isPathWithinRoot(entriesPath, entryDir)
+        || domain::containsSymlinkEscape(entriesPath, entryDir)) {
+        return domain::Status::failure(domain::Error{
+            domain::ErrorCode::PermissionDenied,
+            QStringLiteral("requestId"),
+            QStringLiteral("Entry path escapes entries directory"),
+            domain::RetryKind::Never,
+        });
+    }
+
+    if (!QFileInfo::exists(entryDir)) {
+        return domain::Status::failure(domain::Error{
+            domain::ErrorCode::MissingAsset,
+            QStringLiteral("requestId"),
+            QStringLiteral("Запись истории не найдена на диске."),
+            domain::RetryKind::Never,
+        });
+    }
+
+    const QString jobPath = QDir(entryDir).filePath(QStringLiteral("job.json"));
+    if (QFileInfo::exists(jobPath)) {
+        const auto jobRead = readJsonObject(jobPath);
+        if (jobRead.ok()) {
+            const auto parsedJob = parseJob(jobRead.value());
+            if (parsedJob.ok()) {
+                const auto s = parsedJob.value().state;
+                const bool isActive = (s == domain::JobState::Queued
+                                       || s == domain::JobState::Submitting
+                                       || s == domain::JobState::Polling
+                                       || s == domain::JobState::Downloading
+                                       || s == domain::JobState::Saving);
+                if (isActive) {
+                    return domain::Status::failure(domain::Error{
+                        domain::ErrorCode::Conflict,
+                        QStringLiteral("state"),
+                        QStringLiteral("Нельзя удалить активную задачу. Сначала остановите наблюдение."),
+                        domain::RetryKind::Never,
+                    });
+                }
+            }
+        }
+    }
+
+    return workspace_.trashBackend()->moveToTrash(entryDir);
+}
+
 bool ChatStore::hasCommittedDraftRevision(
     const domain::ChatId &chatId,
     domain::Revision revision) const

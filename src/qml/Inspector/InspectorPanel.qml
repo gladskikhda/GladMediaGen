@@ -75,6 +75,8 @@ Item {
             Layout.fillHeight: true
             visible: Inspector.availableProviders.length > 0
             clip: true
+            contentWidth: availableWidth
+            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
             ColumnLayout {
                 width: root.width - Theme.spacingMedium * 2

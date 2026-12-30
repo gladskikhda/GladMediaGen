@@ -393,6 +393,7 @@ Item {
 
             // Prompt input area
             Item {
+                id: promptAreaWrap
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.minimumHeight: 48
@@ -468,12 +469,14 @@ Item {
                 // Autocomplete popup for @tags
                 Popup {
                     id: acPopup
+                    readonly property int rowHeight: 30
                     visible: panelRoot._acActive && panelRoot._acSuggestions.length > 0 && promptEditor.activeFocus
-                    x: 0
-                    y: -height - Theme.spacingSmall
-                    width: Math.min(300, card.width - Theme.spacingLarge)
-                    height: Math.min(acList.contentHeight + padding * 2, 180)
+                    x: Math.max(0, Math.min(promptEditor.cursorRectangle.x, promptAreaWrap.width - width))
+                    y: Math.min(promptEditor.cursorRectangle.y, 0) - height - Theme.spacingSmall
+                    width: Math.min(340, Math.max(220, card.width - Theme.spacingLarge))
+                    height: Math.min(panelRoot._acSuggestions.length * acPopup.rowHeight, 180) + acPopup.padding * 2
                     padding: 4
+                    clip: true
                     closePolicy: Popup.NoAutoClose
 
                     background: Rectangle {
@@ -486,33 +489,94 @@ Item {
                     contentItem: ListView {
                         id: acList
                         clip: true
+                        implicitHeight: contentHeight
+                        boundsBehavior: Flickable.StopAtBounds
                         model: panelRoot._acSuggestions
                         currentIndex: panelRoot._acIndex
+                        onCurrentIndexChanged: {
+                            if (currentIndex >= 0)
+                                positionViewAtIndex(currentIndex, ListView.Contain)
+                        }
+                        ScrollIndicator.vertical: ScrollIndicator {}
+
                         delegate: ItemDelegate {
                             id: acItem
                             required property int index
                             required property var modelData
                             width: acList.width
-                            implicitHeight: 28
+                            implicitHeight: acPopup.rowHeight
+                            height: acPopup.rowHeight
+                            padding: 0
+                            leftPadding: Theme.spacing
+                            rightPadding: Theme.spacing
+                            topPadding: 0
+                            bottomPadding: 0
+                            clip: true
+                            hoverEnabled: true
                             highlighted: acItem.index === panelRoot._acIndex
+                            onHoveredChanged: {
+                                if (hovered)
+                                    panelRoot._acIndex = acItem.index
+                            }
                             onClicked: panelRoot.acceptAutocomplete(acItem.index)
+
                             background: Rectangle {
                                 radius: Theme.controlRadius
-                                color: acItem.highlighted ? Theme.selected : "transparent"
+                                color: acItem.highlighted ? Theme.selected
+                                                          : (acItem.hovered ? Theme.surfaceSunken : "transparent")
                             }
+
                             contentItem: RowLayout {
                                 spacing: Theme.spacingSmall
-                                LLOLabel {
+
+                                Rectangle {
+                                    Layout.preferredWidth: 18
+                                    Layout.preferredHeight: 18
+                                    radius: 3
+                                    color: Theme.surfaceSunken
+                                    clip: true
+
+                                    Image {
+                                        anchors.fill: parent
+                                        visible: acItem.modelData.thumbnailUrl !== undefined
+                                                 && String(acItem.modelData.thumbnailUrl).length > 0
+                                        source: acItem.modelData.thumbnailUrl !== undefined
+                                                ? String(acItem.modelData.thumbnailUrl) : ""
+                                        sourceSize.width: 36
+                                        sourceSize.height: 36
+                                        fillMode: Image.PreserveAspectCrop
+                                        asynchronous: true
+                                    }
+
+                                    Icon {
+                                        anchors.centerIn: parent
+                                        visible: acItem.modelData.thumbnailUrl === undefined
+                                                 || String(acItem.modelData.thumbnailUrl).length === 0
+                                        name: acItem.modelData.kind === "video" ? "play"
+                                              : (acItem.modelData.kind === "audio" ? "zap" : "image")
+                                        size: 11
+                                        color: Theme.textSecondary
+                                    }
+                                }
+
+                                Text {
                                     text: acItem.modelData.tag
                                     font: Theme.monoSmall
                                     color: Theme.cardAccent
+                                    wrapMode: Text.NoWrap
+                                    maximumLineCount: 1
+                                    verticalAlignment: Text.AlignVCenter
                                 }
-                                LLOLabel {
+
+                                Text {
                                     Layout.fillWidth: true
-                                    text: acItem.modelData.name
+                                    text: acItem.modelData.name !== undefined ? String(acItem.modelData.name) : ""
                                     font: Theme.caption
                                     color: Theme.textSecondary
+                                    wrapMode: Text.NoWrap
+                                    maximumLineCount: 1
                                     elide: Text.ElideMiddle
+                                    verticalAlignment: Text.AlignVCenter
                                 }
                             }
                         }
@@ -531,6 +595,23 @@ Item {
                     activeFocusOnTab: true
                     Accessible.name: qsTr("Прикрепить файлы")
                     onClicked: attachFileDialog.open()
+                }
+
+                LLOButton {
+                    subtle: true
+                    text: qsTr("Очистить")
+                    enabled: Composer.canEdit
+                             && (promptEditor.text.length > 0
+                                 || Composer.allAttachments.length > 0
+                                 || Composer.pendingImports.length > 0
+                                 || Composer.importErrors.length > 0)
+                    activeFocusOnTab: true
+                    Accessible.name: qsTr("Очистить текст запроса и все референсы")
+                    onClicked: {
+                        panelRoot._acActive = false
+                        Studio.clearError()
+                        Composer.clearDraft()
+                    }
                 }
 
                 LLOLabel {
