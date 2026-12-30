@@ -16,11 +16,33 @@
 #include "presentation/history/HistoryListModel.h"
 #include "presentation/history/HistoryViewModel.h"
 #include "storage/ChatStore.h"
+#include "storage/ITrashBackend.h"
 #include "storage/WorkspaceStore.h"
 
 using namespace gladmediagen;
 
 namespace {
+
+class FakeTrashBackend final : public storage::ITrashBackend {
+public:
+    bool allowTrash = true;
+    QStringList trashedPaths;
+
+    domain::Status moveToTrash(const QString &path) override
+    {
+        if (!allowTrash) {
+            return domain::Status::failure(domain::Error{
+                domain::ErrorCode::PermissionDenied,
+                std::nullopt,
+                QStringLiteral("Trash refused"),
+                domain::RetryKind::UserDecision,
+            });
+        }
+        trashedPaths.append(path);
+        QDir(path).removeRecursively();
+        return domain::Status::success();
+    }
+};
 
 class RecordingOpener final : public media::IExternalFileOpener {
 public:
@@ -233,11 +255,95 @@ private slots:
         QCOMPARE(readFileBytes(outAbs), pngBytes);
     }
 
+    void testTrashHistoryEntrySafetyAndModelUpdate()
+    {
+        testsupport::TempDirGuard tmp;
+        QVERIFY(tmp.isValid());
+        FakeTrashBackend fakeTrash;
+        testsupport::FakeClock clock;
+        testsupport::DeterministicIdGenerator ids(QStringLiteral("tr"));
+        storage::WorkspaceStore ws(tmp.filePath(QStringLiteral("app")), clock, ids, &fakeTrash);
+        storage::ChatStore cs(ws, clock);
+        media::MediaStore ms(ws, ids, tmp.filePath(QStringLiteral("thumbs")));
+        presentation::HistoryViewModel vm(ws, cs, ms);
+
+        const auto proj = ws.createProject(tmp.filePath(QStringLiteral("P")), QStringLiteral("TrashHistory"));
+        const auto chat = ws.createChat(proj.value().id, QStringLiteral("C"));
+        const QString chatId = chat.value().id;
+        const QString chatPath = ws.chatDir(chatId);
+
+        // Keep a chat attachment file to verify deleting a history entry never touches assets/.
+        const QString assetPath = QDir(chatPath).filePath(QStringLiteral("assets/keep.png"));
+        QVERIFY(writeFileBytes(assetPath, QByteArrayLiteral("keep-asset")));
+
+        auto commitWithState = [&](const QString &reqId, domain::JobState state) {
+            clock.advanceSec(5);
+            domain::RequestSnapshot snap;
+            snap.requestId = reqId;
+            snap.chatId = chatId;
+            snap.draftRevision = 1;
+            snap.createdUtc = clock.nowUtc();
+            snap.prompt = QStringLiteral("Entry ") + reqId;
+            snap.providerId = QStringLiteral("demo");
+            snap.modelId = QStringLiteral("demo/image");
+            snap.mode = QStringLiteral("text");
+            QVERIFY(cs.commitRequest(snap).ok());
+            if (state != domain::JobState::Queued) {
+                QVERIFY(cs.transition(reqId, domain::JobState::Queued, state, {}).ok());
+            }
+        };
+
+        commitWithState(QStringLiteral("req-failed"), domain::JobState::Failed);
+        commitWithState(QStringLiteral("req-ok"), domain::JobState::Succeeded);
+        commitWithState(QStringLiteral("req-active"), domain::JobState::Polling);
+
+        vm.setActiveChat(chatId);
+        QCOMPARE(vm.totalLoadedCount(), 3);
+
+        // 1. Active job must be blocked.
+        const QVariantMap activePrep = vm.prepareTrashEntry(QStringLiteral("req-active"));
+        QVERIFY(activePrep.value(QStringLiteral("ok")).toBool());
+        QVERIFY(activePrep.value(QStringLiteral("blocked")).toBool());
+        QVERIFY(!vm.trashEntry(QStringLiteral("req-active")));
+        QVERIFY(QFileInfo::exists(QDir(chatPath).filePath(QStringLiteral("entries/req-active"))));
+        QVERIFY(fakeTrash.trashedPaths.isEmpty());
+        QCOMPARE(vm.totalLoadedCount(), 3);
+
+        // 2. Trash backend refusal must NOT permanently delete or remove from model.
+        fakeTrash.allowTrash = false;
+        const QVariantMap failedPrep = vm.prepareTrashEntry(QStringLiteral("req-failed"));
+        QVERIFY(failedPrep.value(QStringLiteral("ok")).toBool());
+        QVERIFY(!failedPrep.value(QStringLiteral("blocked")).toBool());
+        QVERIFY(!vm.trashEntry(QStringLiteral("req-failed")));
+        QVERIFY(!vm.lastError().isEmpty());
+        QVERIFY(QFileInfo::exists(QDir(chatPath).filePath(QStringLiteral("entries/req-failed"))));
+        QCOMPARE(vm.totalLoadedCount(), 3);
+
+        // 3. Accepted trash removes only target entry via rowsRemoved (0 resets) and keeps other entries + assets.
+        fakeTrash.allowTrash = true;
+        QSignalSpy resetSpy(vm.entriesModel(), &QAbstractItemModel::modelReset);
+        QSignalSpy removedSpy(vm.entriesModel(), &QAbstractItemModel::rowsRemoved);
+        QVERIFY(vm.trashEntry(QStringLiteral("req-failed")));
+        QCOMPARE(resetSpy.count(), 0);
+        QCOMPARE(removedSpy.count(), 1);
+        QCOMPARE(fakeTrash.trashedPaths.size(), 1);
+        QVERIFY(!QFileInfo::exists(QDir(chatPath).filePath(QStringLiteral("entries/req-failed"))));
+        QVERIFY(QFileInfo::exists(QDir(chatPath).filePath(QStringLiteral("entries/req-ok"))));
+        QVERIFY(QFileInfo::exists(assetPath));
+        QCOMPARE(vm.totalLoadedCount(), 2);
+
+        QVERIFY(vm.trashEntry(QStringLiteral("req-ok")));
+        QCOMPARE(removedSpy.count(), 2);
+        QCOMPARE(vm.totalLoadedCount(), 1);
+        QVERIFY(QFileInfo::exists(assetPath));
+    }
+
     void testHistoryQmlAuditAndSmokeLaunch()
     {
         const QString qmlRoot = QString::fromUtf8(QML_SOURCE_DIR);
         const QStringList files = {
             QDir(qmlRoot).filePath(QStringLiteral("History/ImageViewerDialog.qml")),
+            QDir(qmlRoot).filePath(QStringLiteral("History/TrashEntryDialog.qml")),
             QDir(qmlRoot).filePath(QStringLiteral("History/VideoAudioPlayer.qml")),
             QDir(qmlRoot).filePath(QStringLiteral("History/HistoryEntryCard.qml")),
             QDir(qmlRoot).filePath(QStringLiteral("History/HistoryPanel.qml")),

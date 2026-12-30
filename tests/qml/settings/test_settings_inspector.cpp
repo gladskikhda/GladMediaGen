@@ -244,6 +244,16 @@ private slots:
             QVERIFY(spinText.contains(QStringLiteral("arrow.box.valueModified()")));
         }
 
+        // Regression: SliderNumberField must have explicit height and commit on release so drags never drop grab.
+        {
+            QFile sliderFile(QDir(qmlRoot).filePath(QStringLiteral("Common/SliderNumberField.qml")));
+            QVERIFY(sliderFile.open(QIODevice::ReadOnly));
+            const QString sliderText = QString::fromUtf8(sliderFile.readAll());
+            QVERIFY(sliderText.contains(QStringLiteral("Layout.preferredHeight: 24")));
+            QVERIFY(sliderText.contains(QStringLiteral("implicitHeight: 24")));
+            QVERIFY(sliderText.contains(QStringLiteral("onPressedChanged")));
+        }
+
         testsupport::TempDirGuard tmp;
         QVERIFY(tmp.isValid());
         const QString appBin = QString::fromUtf8(APP_BINARY_PATH);

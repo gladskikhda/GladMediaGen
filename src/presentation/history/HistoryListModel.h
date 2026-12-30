@@ -70,6 +70,7 @@ public:
     void prependOlderEntries(QList<EntryItem> chronologicalOlder);
     // Returns true if item was newly appended; false if updated in place.
     bool upsertEntry(const EntryItem &item);
+    bool removeEntry(const QString &requestId);
     bool updateOutputThumbnail(const QString &requestId, const QString &outputId, const QUrl &thumbUrl);
     int indexOfRequest(const QString &requestId) const;
     const QList<EntryItem> &items() const { return items_; }

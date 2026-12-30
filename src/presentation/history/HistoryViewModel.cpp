@@ -2,6 +2,7 @@
 
 #include <QClipboard>
 #include <QDir>
+#include <QDirIterator>
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QImage>
@@ -40,6 +41,17 @@ QString assetKindToString(domain::AssetKind kind)
         return QStringLiteral("image");
     }
     return QStringLiteral("image");
+}
+
+qint64 directoryByteSize(const QString &rootPath)
+{
+    qint64 total = 0;
+    QDirIterator it(rootPath, QDir::Files | QDir::Hidden | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
+    while (it.hasNext()) {
+        it.next();
+        total += it.fileInfo().size();
+    }
+    return total;
 }
 
 }  // namespace
@@ -517,6 +529,68 @@ bool HistoryViewModel::recoverMissingOutput(
     }
 
     refreshEntry(requestId);
+    return true;
+}
+
+QVariantMap HistoryViewModel::prepareTrashEntry(const QString &requestId) const
+{
+    const int idx = model_.indexOfRequest(requestId);
+    if (idx < 0 || activeChatId_.isEmpty())
+        return {{QStringLiteral("ok"), false}};
+
+    const HistoryListModel::EntryItem &item = model_.items().at(idx);
+    const QString chatPath = workspace_.chatDir(activeChatId_);
+    const QString entryPath = chatPath.isEmpty()
+                                  ? QString()
+                                  : QDir(chatPath).filePath(QStringLiteral("entries/%1").arg(requestId));
+    const domain::ProjectId projectId = workspace_.projectIdForChat(activeChatId_);
+    const bool readOnly = !projectId.isEmpty() && workspace_.isProjectReadOnly(projectId);
+
+    QString preview = item.prompt.simplified();
+    if (preview.size() > 140)
+        preview = preview.left(137) + QStringLiteral("…");
+
+    bool blocked = false;
+    QString blockReason;
+    if (readOnly) {
+        blocked = true;
+        blockReason = tr("Проект открыт только для чтения.");
+    } else if (item.isActive) {
+        blocked = true;
+        blockReason = tr("Нельзя удалить активную задачу. Сначала остановите наблюдение.");
+    }
+
+    const qint64 bytes = entryPath.isEmpty() ? 0 : directoryByteSize(entryPath);
+
+    return QVariantMap{
+        {QStringLiteral("ok"), true},
+        {QStringLiteral("requestId"), requestId},
+        {QStringLiteral("promptPreview"), preview},
+        {QStringLiteral("outputCount"), item.outputs.size()},
+        {QStringLiteral("path"), entryPath},
+        {QStringLiteral("formattedSize"), formatByteSize(bytes)},
+        {QStringLiteral("blocked"), blocked},
+        {QStringLiteral("blockReason"), blockReason},
+    };
+}
+
+bool HistoryViewModel::trashEntry(const QString &requestId)
+{
+    clearMessages();
+    if (activeChatId_.isEmpty() || requestId.isEmpty()) {
+        setError(tr("Не выбрана запись истории."));
+        return false;
+    }
+
+    const auto status = chatStore_.trashEntry(activeChatId_, requestId);
+    if (!status.ok()) {
+        setError(status.error().safeMessage);
+        return false;
+    }
+
+    model_.removeEntry(requestId);
+    oldestLoadedRequestId_ = model_.items().isEmpty() ? QString() : model_.items().first().requestId;
+    emit historyChanged();
     return true;
 }
 

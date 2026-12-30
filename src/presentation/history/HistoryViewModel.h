@@ -61,6 +61,8 @@ public:
         const QString &requestId,
         const QString &outputId,
         const QString &candidatePathOrUrl);
+    Q_INVOKABLE QVariantMap prepareTrashEntry(const QString &requestId) const;
+    Q_INVOKABLE bool trashEntry(const QString &requestId);
 
     Q_INVOKABLE void requestRerun(const QString &requestId);
     Q_INVOKABLE void requestStopTracking(const QString &requestId);

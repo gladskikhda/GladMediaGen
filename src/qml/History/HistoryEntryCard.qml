@@ -47,6 +47,7 @@ Rectangle {
     signal exportOutputRequested(string outputId)
     signal revealOutputRequested(string absPath)
     signal recoverOutputRequested(string requestId, string outputId)
+    signal deleteEntryRequested(string requestId)
     signal videoActivated(string playerKey)
 
     radius: Theme.cardRadius
@@ -221,6 +222,7 @@ Rectangle {
 
             delegate: ColumnLayout {
                 id: outCol
+                required property int index
                 required property var modelData
                 Layout.fillWidth: true
                 spacing: Theme.spacingSmall
@@ -305,10 +307,11 @@ Rectangle {
                 // Laconic action bar (left: icon buttons with tooltips; right: compact info pills)
                 RowLayout {
                     Layout.fillWidth: true
-                    visible: outCol.modelData.missing !== true
+                    visible: outCol.modelData.missing !== true || outCol.index === cardRoot.outputs.length - 1
                     spacing: Theme.spacingTiny
 
                     IconToolButton {
+                        visible: outCol.modelData.missing !== true
                         iconName: "clipboard-copy"
                         iconSize: Theme.iconSizeSmall
                         ToolTip.visible: hovered
@@ -319,6 +322,7 @@ Rectangle {
                     }
 
                     IconToolButton {
+                        visible: outCol.modelData.missing !== true
                         iconName: "download"
                         iconSize: Theme.iconSizeSmall
                         ToolTip.visible: hovered
@@ -329,6 +333,7 @@ Rectangle {
                     }
 
                     IconToolButton {
+                        visible: outCol.modelData.missing !== true
                         iconName: "folder"
                         iconSize: Theme.iconSizeSmall
                         ToolTip.visible: hovered
@@ -346,6 +351,19 @@ Rectangle {
                         activeFocusOnTab: true
                         Accessible.name: qsTr("Восстановить запрос в редактор без отправки")
                         onClicked: History.requestRerun(cardRoot.requestId)
+                    }
+
+                    IconToolButton {
+                        visible: outCol.index === cardRoot.outputs.length - 1
+                                 && !cardRoot.isActive
+                                 && !Workspace.selectedProjectReadOnly
+                        iconName: "trash-2"
+                        iconSize: Theme.iconSizeSmall
+                        ToolTip.visible: hovered
+                        ToolTip.text: qsTr("Удалить запись из истории")
+                        activeFocusOnTab: true
+                        Accessible.name: ToolTip.text
+                        onClicked: cardRoot.deleteEntryRequested(cardRoot.requestId)
                     }
 
                     Item { Layout.fillWidth: true }
@@ -395,6 +413,17 @@ Rectangle {
                 activeFocusOnTab: true
                 Accessible.name: qsTr("Восстановить запрос в редактор без отправки")
                 onClicked: History.requestRerun(cardRoot.requestId)
+            }
+
+            IconToolButton {
+                visible: !cardRoot.isActive && !Workspace.selectedProjectReadOnly
+                iconName: "trash-2"
+                iconSize: Theme.iconSizeSmall
+                ToolTip.visible: hovered
+                ToolTip.text: qsTr("Удалить запись из истории")
+                activeFocusOnTab: true
+                Accessible.name: ToolTip.text
+                onClicked: cardRoot.deleteEntryRequested(cardRoot.requestId)
             }
 
             LLOButton {
