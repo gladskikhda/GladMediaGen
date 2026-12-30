@@ -207,6 +207,7 @@ Item {
                         // int (duration slider + manual input)
                         SliderNumberField {
                             Layout.fillWidth: true
+                            Layout.topMargin: Theme.spacingSmall
                             visible: fieldCol.isDurationField
                             label: fieldCol.modelData.label
                             required: fieldCol.modelData.required === true

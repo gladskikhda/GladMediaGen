@@ -22,7 +22,7 @@ ColumnLayout {
 
     signal valueModified(int newValue)
 
-    spacing: Theme.spacing
+    spacing: 0
 
     function clampAndSnap(raw) {
         let v = Math.round(raw)
