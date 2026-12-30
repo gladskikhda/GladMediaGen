@@ -143,18 +143,25 @@ Item {
                         Layout.fillWidth: true
                         spacing: Theme.spacingTiny
 
+                        readonly property bool isAspectField: fieldCol.modelData.type === "enum"
+                                                              && (fieldCol.modelData.key === "aspect_ratio"
+                                                                  || fieldCol.modelData.key === "ratio")
+                        readonly property bool isDurationField: fieldCol.modelData.type === "int"
+                                                                && (fieldCol.modelData.key === "duration"
+                                                                    || fieldCol.modelData.key === "seconds")
+
                         LLOLabel {
-                            visible: fieldCol.modelData.type !== "bool"
+                            visible: fieldCol.modelData.type !== "bool" && !fieldCol.isDurationField
                             text: fieldCol.modelData.label
                                   + (fieldCol.modelData.required ? " *" : "")
                             font: Theme.bodySmall
                             color: Theme.textSecondary
                         }
 
-                        // enum
-                        LLOComboBox {
+                        // enum (aspect ratio preview combo)
+                        AspectRatioComboBox {
                             Layout.fillWidth: true
-                            visible: fieldCol.modelData.type === "enum"
+                            visible: fieldCol.isAspectField
                             model: fieldCol.modelData.options !== undefined ? fieldCol.modelData.options : []
                             currentIndex: {
                                 const opts = fieldCol.modelData.options !== undefined ? fieldCol.modelData.options : []
@@ -173,10 +180,45 @@ Item {
                             }
                         }
 
-                        // int
+                        // enum (generic)
+                        LLOComboBox {
+                            Layout.fillWidth: true
+                            visible: fieldCol.modelData.type === "enum" && !fieldCol.isAspectField
+                            model: fieldCol.modelData.options !== undefined ? fieldCol.modelData.options : []
+                            currentIndex: {
+                                const opts = fieldCol.modelData.options !== undefined ? fieldCol.modelData.options : []
+                                for (let i = 0; i < opts.length; ++i) {
+                                    if (String(opts[i]) === String(fieldCol.modelData.value))
+                                        return i
+                                }
+                                return -1
+                            }
+                            activeFocusOnTab: true
+                            Accessible.name: fieldCol.modelData.label
+                            onActivated: (idx) => {
+                                const opts = fieldCol.modelData.options !== undefined ? fieldCol.modelData.options : []
+                                if (idx >= 0 && idx < opts.length)
+                                    Inspector.setFieldValue(fieldCol.modelData.key, opts[idx])
+                            }
+                        }
+
+                        // int (duration slider + manual input)
+                        SliderNumberField {
+                            Layout.fillWidth: true
+                            visible: fieldCol.isDurationField
+                            label: fieldCol.modelData.label
+                            required: fieldCol.modelData.required === true
+                            from: fieldCol.modelData.hasMin ? Math.round(fieldCol.modelData.min) : 0
+                            to: fieldCol.modelData.hasMax ? Math.round(fieldCol.modelData.max) : 60
+                            stepSize: Math.max(1, Math.round(fieldCol.modelData.step))
+                            value: fieldCol.modelData.value !== undefined ? Number(fieldCol.modelData.value) : from
+                            onValueModified: (newVal) => Inspector.setFieldValue(fieldCol.modelData.key, newVal)
+                        }
+
+                        // int (generic)
                         LLOSpinBox {
                             Layout.fillWidth: true
-                            visible: fieldCol.modelData.type === "int"
+                            visible: fieldCol.modelData.type === "int" && !fieldCol.isDurationField
                             from: fieldCol.modelData.hasMin ? Math.round(fieldCol.modelData.min) : 0
                             to: fieldCol.modelData.hasMax ? Math.round(fieldCol.modelData.max) : 9999
                             stepSize: Math.max(1, Math.round(fieldCol.modelData.step))
@@ -274,15 +316,6 @@ Item {
             activeFocusOnTab: true
             Accessible.name: qsTr("Сбросить параметры текущего режима")
             onClicked: Inspector.resetCurrentMode()
-        }
-
-        LLOButton {
-            Layout.fillWidth: true
-            subtle: true
-            text: qsTr("Настройки…")
-            activeFocusOnTab: true
-            Accessible.name: qsTr("Открыть окно настроек")
-            onClicked: root.openSettingsRequested()
         }
     }
 }

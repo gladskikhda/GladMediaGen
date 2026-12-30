@@ -44,6 +44,9 @@ class ComposerViewModel final : public QObject {
     Q_PROPERTY(QVariantList imageAttachments READ imageAttachments NOTIFY attachmentsChanged)
     Q_PROPERTY(QVariantList videoAttachments READ videoAttachments NOTIFY attachmentsChanged)
     Q_PROPERTY(QVariantList audioAttachments READ audioAttachments NOTIFY attachmentsChanged)
+    Q_PROPERTY(QVariantList allAttachments READ allAttachments NOTIFY attachmentsChanged)
+    Q_PROPERTY(QVariantMap firstFrameAttachment READ firstFrameAttachment NOTIFY attachmentsChanged)
+    Q_PROPERTY(QVariantMap lastFrameAttachment READ lastFrameAttachment NOTIFY attachmentsChanged)
     Q_PROPERTY(QVariantList pendingImports READ pendingImports NOTIFY attachmentsChanged)
     Q_PROPERTY(QVariantList importErrors READ importErrors NOTIFY attachmentsChanged)
 
@@ -60,6 +63,7 @@ class ComposerViewModel final : public QObject {
 
 public:
     using ModelAvailabilityChecker = std::function<bool(const QString &providerId, const QString &modelId)>;
+    using EnsureChatCallback = std::function<QString(const QString &projectId)>;
 
     ComposerViewModel(
         storage::WorkspaceStore &workspace,
@@ -70,10 +74,12 @@ public:
     ~ComposerViewModel() override;
 
     void setModelAvailabilityChecker(ModelAvailabilityChecker checker);
+    void setEnsureChatCallback(EnsureChatCallback callback);
     void setAutosaveIntervalMs(int ms);
 
     QString activeChatId() const { return activeChatId_; }
-    bool canEdit() const { return !activeChatId_.isEmpty() && !isReadOnly_; }
+    QString activeProjectId() const { return activeProjectId_; }
+    bool canEdit() const { return (!activeChatId_.isEmpty() || !activeProjectId_.isEmpty()) && !isReadOnly_; }
     QString prompt() const { return draft_.prompt; }
     void setPrompt(const QString &text);
     qint64 draftRevision() const { return draft_.revision; }
@@ -85,6 +91,9 @@ public:
     QVariantList imageAttachments() const { return imageAttachments_; }
     QVariantList videoAttachments() const { return videoAttachments_; }
     QVariantList audioAttachments() const { return audioAttachments_; }
+    QVariantList allAttachments() const { return allAttachments_; }
+    QVariantMap firstFrameAttachment() const { return firstFrameAttachment_; }
+    QVariantMap lastFrameAttachment() const { return lastFrameAttachment_; }
     QVariantList pendingImports() const { return pendingImports_; }
     QVariantList importErrors() const { return importErrors_; }
 
@@ -105,10 +114,15 @@ public:
     Q_INVOKABLE void resetSubmittedRevision();
 
     Q_INVOKABLE void setActiveChat(const QString &chatId);
+    Q_INVOKABLE void setActiveContext(const QString &projectId, const QString &chatId);
+    Q_INVOKABLE void syncFramesMode(bool isFramesMode);
     Q_INVOKABLE bool flushDraft();
     Q_INVOKABLE void reloadFromDisk();
 
     Q_INVOKABLE void attachFiles(const QStringList &pathsOrUrls);
+    Q_INVOKABLE void attachFileToFrameSlot(const QString &roleStr, const QString &pathOrUrl);
+    Q_INVOKABLE bool swapFrameSlots();
+    Q_INVOKABLE bool clearFrameSlot(const QString &roleStr);
     Q_INVOKABLE void cancelImport(const QString &importId);
     Q_INVOKABLE void dismissImportError(const QString &errorId);
     Q_INVOKABLE bool clipboardHasImage() const;
@@ -175,6 +189,8 @@ private:
     void resolveAssetsForDraft(const domain::Draft &draft, QHash<QString, AssetMeta> &targetMap);
     void ensureNextTagCounters(domain::Draft &draft);
     QString allocateNextTag(domain::AssetKind kind);
+    void compactAndRenumberBindings(const QSet<QString> &removedTags);
+    bool ensureActiveChatForPendingDraft();
     void requestThumbnailForAsset(const domain::AssetId &assetId);
     void rebuildAttachmentLists();
     void rebuildPendingAndErrorLists();
@@ -186,7 +202,9 @@ private:
         const QString &fileName,
         const QString &sourcePath,
         const QByteArray &inlinePngBytes,
-        const std::shared_ptr<std::atomic<bool>> &cancelFlag);
+        const std::shared_ptr<std::atomic<bool>> &cancelFlag,
+        domain::InputRole targetRole = domain::InputRole::Reference,
+        bool restrictToImage = false);
     QString findExistingAssetFile(const QString &chatDir, const domain::AssetId &assetId) const;
     static QString normalizeLocalPath(const QString &pathOrUrl);
     static QString formatByteSize(qint64 bytes);
@@ -197,12 +215,16 @@ private:
     media::MediaStore &mediaStore_;
     domain::IIdGenerator &ids_;
     ModelAvailabilityChecker modelAvailabilityChecker_;
+    EnsureChatCallback ensureChatCallback_;
 
     QThreadPool ingestPool_;
     QTimer autosaveTimer_;
 
+    QString activeProjectId_;
     QString activeChatId_;
     bool isReadOnly_ = false;
+    bool framesModeActive_ = false;
+    bool ensuringChat_ = false;
     domain::Draft draft_;
     QHash<QString, AssetMeta> assetsById_;
 
@@ -216,6 +238,9 @@ private:
     QVariantList imageAttachments_;
     QVariantList videoAttachments_;
     QVariantList audioAttachments_;
+    QVariantList allAttachments_;
+    QVariantMap firstFrameAttachment_;
+    QVariantMap lastFrameAttachment_;
     QVariantList pendingImports_;
     QVariantList importErrors_;
 

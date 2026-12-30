@@ -9,8 +9,8 @@ import GladMediaGen
 
 import "../Common"
 
-// Lazy-loaded media player: zero autoplay, instantiated only on explicit user click,
-// and destroyed on collapse or scroll recycle to prevent player/codec leaks.
+// Lazy-loaded inline media player: zero autoplay, single active instance across feed,
+// automatically stopped and destroyed when scrolled out of view or collapsed.
 Rectangle {
     id: root
 
@@ -19,14 +19,37 @@ Rectangle {
     property string mime: ""
     property string kind: "video"
     property string formattedSize: ""
+    property string thumbnailUrl: ""
+    property string playerKey: ""
+    property string activePlayerKey: ""
+    property bool inViewport: true
     property bool playerActive: false
 
-    radius: Theme.radius
+    signal activationRequested(string key)
+
+    radius: Theme.cardRadius
     color: Theme.surfaceSunken
-    implicitHeight: playerActive ? (kind === "video" ? 260 : 96) : 52
+    clip: true
+    implicitHeight: kind === "video" ? (playerActive ? 280 : 220) : (playerActive ? 88 : 52)
 
     Component.onDestruction: {
         root.playerActive = false
+    }
+
+    onActivePlayerKeyChanged: {
+        if (root.playerActive && root.activePlayerKey !== root.playerKey)
+            root.playerActive = false
+    }
+
+    onInViewportChanged: {
+        if (root.playerActive && !root.inViewport)
+            root.playerActive = false
+    }
+
+    function activatePlayer() {
+        if (root.playerKey.length > 0)
+            root.activationRequested(root.playerKey)
+        root.playerActive = true
     }
 
     function formatMs(ms) {
@@ -36,42 +59,81 @@ Rectangle {
         return m + ":" + (s < 10 ? "0" + s : s)
     }
 
-    // Lightweight placeholder when inactive
+    // Video poster frame placeholder (no autoplay, no codec loaded until click)
+    Item {
+        anchors.fill: parent
+        visible: !root.playerActive && root.kind === "video"
+
+        Image {
+            anchors.fill: parent
+            visible: root.thumbnailUrl.length > 0
+            source: root.thumbnailUrl
+            sourceSize.width: 480
+            sourceSize.height: 360
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            cache: true
+        }
+
+        Rectangle {
+            id: playCircle
+            anchors.centerIn: parent
+            width: 52
+            height: 52
+            radius: 26
+            color: posterHover.hovered ? Theme.cardAccent : Theme.cardSurface
+            opacity: posterHover.hovered ? 0.95 : 0.86
+
+            Icon {
+                anchors.centerIn: parent
+                anchors.horizontalCenterOffset: 2
+                name: "play"
+                size: Theme.iconSizeIndicator
+                color: posterHover.hovered ? Theme.cardSurface : Theme.textPrimary
+            }
+        }
+
+        HoverHandler {
+            id: posterHover
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            Accessible.role: Accessible.Button
+            Accessible.name: qsTr("Воспроизвести видео")
+            onClicked: root.activatePlayer()
+        }
+    }
+
+    // Lightweight audio placeholder when inactive
     RowLayout {
         anchors.fill: parent
         anchors.margins: Theme.spacingSmall
         spacing: Theme.spacingSmall
-        visible: !root.playerActive
+        visible: !root.playerActive && root.kind !== "video"
 
         Icon {
-            name: root.kind === "video" ? "play" : "zap"
+            name: "zap"
             size: Theme.iconSizeLarge
             color: Theme.textSecondary
         }
 
         LLOLabel {
             Layout.fillWidth: true
-            text: (root.kind === "video" ? qsTr("Видео") : qsTr("Аудио"))
-                  + (root.formattedSize.length > 0 ? " · " + root.formattedSize : "")
+            text: qsTr("Аудио") + (root.formattedSize.length > 0 ? " · " + root.formattedSize : "")
             font: Theme.bodySmall
             color: Theme.textPrimary
             elide: Text.ElideRight
         }
 
-        LLOButton {
-            emphasis: true
-            text: qsTr("Воспроизвести")
+        IconToolButton {
+            iconName: "play"
+            ToolTip.visible: hovered
+            ToolTip.text: qsTr("Воспроизвести")
             activeFocusOnTab: true
-            Accessible.name: qsTr("Открыть встроенный плеер")
-            onClicked: root.playerActive = true
-        }
-
-        LLOButton {
-            subtle: true
-            text: qsTr("Открыть внешне")
-            activeFocusOnTab: true
-            Accessible.name: qsTr("Открыть файл системным плеером")
-            onClicked: History.openOutputExternally(root.absPath)
+            Accessible.name: ToolTip.text
+            onClicked: root.activatePlayer()
         }
     }
 
@@ -85,6 +147,11 @@ Rectangle {
                 id: loadedRoot
                 property bool hasPlaybackError: false
                 property string errorText: ""
+
+                Component.onCompleted: {
+                    if (root.fileUrl.length > 0)
+                        mediaPlayer.play()
+                }
 
                 Component.onDestruction: {
                     mediaPlayer.stop()
@@ -144,12 +211,14 @@ Rectangle {
                         Layout.fillWidth: true
                         spacing: Theme.spacingSmall
 
-                        LLOButton {
-                            subtle: true
-                            text: mediaPlayer.playbackState === MediaPlayer.PlayingState
-                                  ? qsTr("Пауза") : qsTr("Старт")
+                        IconToolButton {
+                            iconName: mediaPlayer.playbackState === MediaPlayer.PlayingState ? "pause" : "play"
+                            iconSize: Theme.iconSizeSmall
+                            ToolTip.visible: hovered
+                            ToolTip.text: mediaPlayer.playbackState === MediaPlayer.PlayingState
+                                          ? qsTr("Пауза") : qsTr("Старт")
                             activeFocusOnTab: true
-                            Accessible.name: text
+                            Accessible.name: ToolTip.text
                             onClicked: {
                                 if (mediaPlayer.playbackState === MediaPlayer.PlayingState)
                                     mediaPlayer.pause()
@@ -175,16 +244,18 @@ Rectangle {
 
                         Slider {
                             id: volSlider
-                            Layout.preferredWidth: 72
+                            Layout.preferredWidth: 68
                             from: 0
                             to: 1
                             value: 0.8
                             Accessible.name: qsTr("Громкость")
                         }
 
-                        LLOButton {
-                            subtle: true
-                            text: qsTr("Свернуть")
+                        IconToolButton {
+                            iconName: "x"
+                            iconSize: Theme.iconSizeSmall
+                            ToolTip.visible: hovered
+                            ToolTip.text: qsTr("Свернуть плеер")
                             activeFocusOnTab: true
                             Accessible.name: qsTr("Свернуть и освободить плеер")
                             onClicked: root.playerActive = false

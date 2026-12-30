@@ -24,6 +24,7 @@ class InspectorViewModel final : public QObject {
     Q_PROPERTY(QString selectedModelId READ selectedModelId NOTIFY inspectorChanged)
     Q_PROPERTY(QString selectedMode READ selectedMode NOTIFY inspectorChanged)
     Q_PROPERTY(bool hasSelectedProfile READ hasSelectedProfile NOTIFY inspectorChanged)
+    Q_PROPERTY(bool isFramesMode READ isFramesMode NOTIFY inspectorChanged)
     Q_PROPERTY(QVariantList visibleFields READ visibleFields NOTIFY inspectorChanged)
     Q_PROPERTY(QVariantMap currentValues READ currentValues NOTIFY inspectorChanged)
     Q_PROPERTY(QVariantList inputWarnings READ inputWarnings NOTIFY inspectorChanged)
@@ -40,6 +41,7 @@ public:
     QString selectedModelId() const { return selectedModelId_; }
     QString selectedMode() const { return selectedMode_; }
     bool hasSelectedProfile() const { return hasSelectedProfile_; }
+    bool isFramesMode() const { return isFramesMode_; }
     QVariantList visibleFields() const { return visibleFields_; }
     QVariantMap currentValues() const { return filteredValues_; }
     QVariantList inputWarnings() const { return inputWarnings_; }
@@ -88,6 +90,7 @@ private:
     QVariantList availableModels_;
     QVariantList availableModes_;
     bool hasSelectedProfile_ = false;
+    bool isFramesMode_ = false;
     QVariantList visibleFields_;
     QVariantMap filteredValues_;
     QVariantList inputWarnings_;

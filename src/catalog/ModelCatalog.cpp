@@ -394,9 +394,15 @@ QList<domain::ValidationIssue> ModelCatalog::validateWithAssets(
         matchedCounts[matchedIdx] = matchedCounts.value(matchedIdx, 0) + 1;
     }
 
+    bool allOptionalRefs = !modeSpec->inputs.isEmpty();
+    int totalRefCount = 0;
     for (int i = 0; i < modeSpec->inputs.size(); ++i) {
         const auto &spec = modeSpec->inputs[i];
         const int count = matchedCounts.value(i, 0);
+        if (spec.role != domain::InputRole::Reference || spec.minCount > 0)
+            allOptionalRefs = false;
+        if (spec.role == domain::InputRole::Reference)
+            totalRefCount += count;
         if (count < spec.minCount) {
             issues.append({
                 QStringLiteral("missing_required_input"),
@@ -419,6 +425,14 @@ QList<domain::ValidationIssue> ModelCatalog::validateWithAssets(
                 true,
             });
         }
+    }
+    if (allOptionalRefs && totalRefCount == 0) {
+        issues.append({
+            QStringLiteral("missing_required_input"),
+            QStringLiteral("inputs[0]"),
+            QStringLiteral("Mode '%1' requires at least 1 reference attachment").arg(modeSpec->id),
+            true,
+        });
     }
 
     return issues;

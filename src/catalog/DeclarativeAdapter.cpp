@@ -78,8 +78,13 @@ QJsonObject buildTypedDataUriItem(
     const QString dataUri = QStringLiteral("data:%1;base64,%2")
                                 .arg(mime, QString::fromLatin1(bytes.toBase64()));
     QJsonObject item;
-    item.insert(QStringLiteral("type"), QStringLiteral("image_url"));
-    item.insert(QStringLiteral("image_url"), QJsonObject{{QStringLiteral("url"), dataUri}});
+    QString typeKey = QStringLiteral("image_url");
+    if (asset.kind == domain::AssetKind::Video)
+        typeKey = QStringLiteral("video_url");
+    else if (asset.kind == domain::AssetKind::Audio)
+        typeKey = QStringLiteral("audio_url");
+    item.insert(QStringLiteral("type"), typeKey);
+    item.insert(typeKey, QJsonObject{{QStringLiteral("url"), dataUri}});
     if (!frameType.isEmpty())
         item.insert(QStringLiteral("frame_type"), frameType);
     return item;

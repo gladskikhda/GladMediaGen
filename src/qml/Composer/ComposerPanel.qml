@@ -168,18 +168,11 @@ Item {
                 }
             }
 
-            // Submit / mode-input validation error banner
+            // Submit error banner (only actual submit/transport errors, no duplicate validation noise)
             Rectangle {
                 id: submitErrBanner
                 Layout.fillWidth: true
-                readonly property string msg: Studio.lastError.length > 0
-                                              ? Studio.lastError
-                                              : (Inspector.blockingSummary.length > 0
-                                                 && (promptEditor.text.length > 0
-                                                     || Composer.imageAttachments.length > 0
-                                                     || Composer.videoAttachments.length > 0
-                                                     || Composer.audioAttachments.length > 0)
-                                                 ? Inspector.blockingSummary : "")
+                readonly property string msg: Studio.lastError
                 visible: msg.length > 0
                 color: Theme.warningBg
                 radius: Theme.radius
@@ -363,32 +356,46 @@ Item {
                 }
             }
 
-            // Attachment carousels strictly ordered: Images -> Video -> Audio (only non-empty)
-            AttachmentGroupRow {
+            // First / Last frame slots in frames mode (gvg11)
+            FramesSlotsBar {
                 Layout.fillWidth: true
-                visible: Composer.imageAttachments.length > 0
-                groupLabel: qsTr("Изображения")
-                items: Composer.imageAttachments
+                visible: Inspector.isFramesMode
             }
 
-            AttachmentGroupRow {
+            // Single-row grouped horizontal carousel: Images -> Video -> Audio (gvg03)
+            ListView {
+                id: attachmentsCarousel
                 Layout.fillWidth: true
-                visible: Composer.videoAttachments.length > 0
-                groupLabel: qsTr("Видео")
-                items: Composer.videoAttachments
-            }
+                Layout.preferredHeight: 74
+                visible: !Inspector.isFramesMode && Composer.allAttachments.length > 0
+                orientation: ListView.Horizontal
+                spacing: Theme.spacingSmall
+                clip: true
+                model: Composer.allAttachments
+                ScrollIndicator.horizontal: ScrollIndicator {}
 
-            AttachmentGroupRow {
-                Layout.fillWidth: true
-                visible: Composer.audioAttachments.length > 0
-                groupLabel: qsTr("Аудио")
-                items: Composer.audioAttachments
+                delegate: AttachmentCard {
+                    required property var modelData
+                    tag: modelData.tag
+                    assetId: modelData.assetId
+                    kind: modelData.kind
+                    role: modelData.role
+                    originalName: modelData.originalName
+                    formattedSize: modelData.formattedSize
+                    formattedDuration: modelData.formattedDuration
+                    tooltipText: modelData.tooltipText
+                    thumbnailUrl: modelData.thumbnailUrl
+                    missing: modelData.missing === true
+                    onTagClicked: (t) => panelRoot.insertTagAtCursor(t)
+                    onRemoveClicked: (t) => Composer.removeAttachment(t)
+                }
             }
 
             // Prompt input area
             Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                Layout.minimumHeight: 48
 
                 ScrollView {
                     anchors.fill: parent
@@ -528,7 +535,11 @@ Item {
 
                 LLOLabel {
                     Layout.fillWidth: true
-                    visible: !Composer.canSubmit && (promptEditor.text.length > 0 || Composer.imageAttachments.length > 0 || Composer.videoAttachments.length > 0 || Composer.audioAttachments.length > 0 || Composer.missingModelError.length > 0)
+                    visible: !Composer.canSubmit
+                             && (Composer.hasConflict
+                                 || Composer.brokenTags.length > 0
+                                 || Composer.missingAttachments.length > 0
+                                 || Composer.missingModelError.length > 0)
                     text: Composer.submitBlockReason
                     font: Theme.caption
                     color: Theme.textMuted
@@ -537,7 +548,11 @@ Item {
 
                 Item {
                     Layout.fillWidth: true
-                    visible: !(!Composer.canSubmit && (promptEditor.text.length > 0 || Composer.imageAttachments.length > 0 || Composer.videoAttachments.length > 0 || Composer.audioAttachments.length > 0 || Composer.missingModelError.length > 0))
+                    visible: Composer.canSubmit
+                             || !(Composer.hasConflict
+                                  || Composer.brokenTags.length > 0
+                                  || Composer.missingAttachments.length > 0
+                                  || Composer.missingModelError.length > 0)
                 }
 
                 LLOButton {
@@ -548,48 +563,6 @@ Item {
                     Accessible.name: qsTr("Отправить запрос на генерацию")
                     onClicked: Composer.requestSubmit()
                 }
-            }
-        }
-    }
-
-    component AttachmentGroupRow: RowLayout {
-        id: groupRoot
-        property string groupLabel: ""
-        property var items: []
-        spacing: Theme.spacingSmall
-
-        LLOLabel {
-            Layout.preferredWidth: 82
-            text: groupRoot.groupLabel
-            font: Theme.caption
-            color: Theme.textMuted
-            elide: Text.ElideRight
-        }
-
-        ListView {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 76
-            orientation: ListView.Horizontal
-            spacing: Theme.spacingSmall
-            clip: true
-            model: groupRoot.items
-            ScrollIndicator.horizontal: ScrollIndicator {}
-
-            delegate: AttachmentCard {
-                required property var modelData
-                tag: modelData.tag
-                assetId: modelData.assetId
-                kind: modelData.kind
-                role: modelData.role
-                originalName: modelData.originalName
-                formattedSize: modelData.formattedSize
-                formattedDuration: modelData.formattedDuration
-                tooltipText: modelData.tooltipText
-                thumbnailUrl: modelData.thumbnailUrl
-                missing: modelData.missing === true
-                onTagClicked: (t) => panelRoot.insertTagAtCursor(t)
-                onRemoveClicked: (t) => Composer.removeAttachment(t)
-                onRoleChangeRequested: (t, r) => Composer.setAttachmentRole(t, r)
             }
         }
     }

@@ -24,10 +24,9 @@ Rectangle {
 
     signal tagClicked(string tag)
     signal removeClicked(string tag)
-    signal roleChangeRequested(string tag, string role)
 
-    width: 94
-    height: 76
+    width: 88
+    height: 74
     radius: Theme.radius
     color: cardHover.hovered ? Theme.selected : Theme.surfaceSunken
     border.width: cardRoot.missing ? 1 : 0
@@ -49,11 +48,14 @@ Rectangle {
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            clip: true
 
             Image {
                 anchors.fill: parent
                 visible: !cardRoot.missing && cardRoot.thumbnailUrl.length > 0
                 source: cardRoot.thumbnailUrl
+                sourceSize.width: 160
+                sourceSize.height: 120
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 cache: true
@@ -66,6 +68,26 @@ Rectangle {
                       : (cardRoot.kind === "audio" ? "zap" : "image")
                 size: Theme.iconSizeLarge
                 color: cardRoot.missing ? Theme.error : Theme.textSecondary
+            }
+
+            // Subtle media kind corner badge when thumbnail is shown for video/audio
+            Rectangle {
+                visible: !cardRoot.missing && cardRoot.kind !== "image" && cardRoot.thumbnailUrl.length > 0
+                anchors.bottom: parent.bottom
+                anchors.left: parent.left
+                anchors.margins: 2
+                width: 16
+                height: 16
+                radius: 8
+                color: Theme.cardSurface
+                opacity: 0.88
+
+                Icon {
+                    anchors.centerIn: parent
+                    name: cardRoot.kind === "video" ? "play" : "zap"
+                    size: 9
+                    color: Theme.textPrimary
+                }
             }
 
             // Remove button
@@ -91,45 +113,6 @@ Rectangle {
                     name: "x"
                     size: 10
                     color: removeBtn.hovered ? Theme.cardSurface : Theme.textPrimary
-                }
-            }
-
-            // Explicit First / Last frame role chip for images (R05)
-            ToolButton {
-                id: roleBtn
-                visible: cardRoot.kind === "image" && !cardRoot.missing
-                anchors.bottom: parent.bottom
-                anchors.left: parent.left
-                anchors.margins: 1
-                height: 16
-                leftPadding: 4
-                rightPadding: 4
-                topPadding: 0
-                bottomPadding: 0
-                hoverEnabled: true
-                activeFocusOnTab: true
-                ToolTip.visible: hovered
-                ToolTip.text: qsTr("Явная роль кадра: Обычный / Первый / Последний")
-                Accessible.name: qsTr("Роль вложения %1: %2").arg(cardRoot.tag).arg(text)
-                text: cardRoot.role === "first_frame" ? qsTr("1-й")
-                      : (cardRoot.role === "last_frame" ? qsTr("Посл.") : qsTr("Ref"))
-                font: Theme.caption
-                onClicked: {
-                    const nextRole = cardRoot.role === "reference" ? "first_frame"
-                                     : (cardRoot.role === "first_frame" ? "last_frame" : "reference")
-                    cardRoot.roleChangeRequested(cardRoot.tag, nextRole)
-                }
-                background: Rectangle {
-                    radius: Theme.controlRadius
-                    color: cardRoot.role === "reference" ? Theme.cardSurface : Theme.cardAccentBg
-                    opacity: 0.92
-                }
-                contentItem: Text {
-                    text: roleBtn.text
-                    font: roleBtn.font
-                    color: cardRoot.role === "reference" ? Theme.textSecondary : Theme.cardAccent
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
                 }
             }
         }

@@ -61,6 +61,7 @@ private slots:
             ui.setLeftPanelVisible(false);
             ui.setLeftPanelWidth(280);
             ui.setRightPanelWidth(340);
+            ui.setComposerHeight(260);
             ui.saveWindowGeometry(100, 80, 1300, 820);
         }
 
@@ -72,6 +73,7 @@ private slots:
             QVERIFY(!reloaded.leftPanelVisible());
             QCOMPARE(reloaded.leftPanelWidth(), 280);
             QCOMPARE(reloaded.rightPanelWidth(), 340);
+            QCOMPARE(reloaded.composerHeight(), 260);
             QVERIFY(reloaded.hasSavedWindowGeometry());
             QCOMPARE(reloaded.windowWidth(), 1300);
             QCOMPARE(reloaded.windowHeight(), 820);
@@ -81,6 +83,7 @@ private slots:
             QVERIFY(reloaded.rightPanelVisible());
             QCOMPARE(reloaded.leftPanelWidth(), 250);
             QCOMPARE(reloaded.rightPanelWidth(), 300);
+            QCOMPARE(reloaded.composerHeight(), 200);
         }
     }
 

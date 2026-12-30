@@ -6,6 +6,7 @@
 #include <QSettings>
 #include <QString>
 #include <QVariantMap>
+#include <functional>
 #include <memory>
 
 #include "presentation/workspace/WorkspaceTreeModel.h"
@@ -35,10 +36,14 @@ class WorkspaceViewModel final : public QObject {
     Q_PROPERTY(QString defaultProjectsDir READ defaultProjectsDir CONSTANT)
 
 public:
+    using FolderOpener = std::function<bool(const QString &)>;
+
     explicit WorkspaceViewModel(
         storage::WorkspaceStore &store,
         const QString &settingsFilePath = {},
         QObject *parent = nullptr);
+
+    void setFolderOpenerForTests(FolderOpener opener);
 
     QAbstractItemModel *treeModel() { return &treeModel_; }
     bool hasProjects() const { return hasProjects_; }
@@ -84,6 +89,8 @@ public:
     Q_INVOKABLE void clearMessages();
     Q_INVOKABLE int rowIndexForSelection() const;
     Q_INVOKABLE int parentRowIndex(int rowIndex) const;
+    Q_INVOKABLE QVariantMap rowInfo(int rowIndex) const;
+    Q_INVOKABLE bool openItemFolder(const QString &itemId, bool isProject);
     Q_INVOKABLE QString previewProjectPath(const QString &parentDirOrUrl, const QString &title) const;
 
 signals:
@@ -110,7 +117,13 @@ private:
     QString selectedProjectTitle_;
     QString selectedChatTitle_;
     bool selectedProjectReadOnly_ = false;
+    QString emittedProjectId_;
+    QString emittedChatId_;
+    QString emittedProjectTitle_;
+    QString emittedChatTitle_;
+    bool emittedReadOnly_ = false;
     QSet<QString> expandedProjectIds_;
+    FolderOpener folderOpener_;
 
     QString lastErrorMessage_;
     QString lastNoticeMessage_;

@@ -1,5 +1,6 @@
 #include "presentation/workspace/WorkspaceViewModel.h"
 
+#include <QDesktopServices>
 #include <QDir>
 #include <QFileInfo>
 #include <QStandardPaths>
@@ -112,6 +113,11 @@ WorkspaceViewModel::WorkspaceViewModel(
     loadSettings();
     reconcileSelection();
     rebuildModel();
+}
+
+void WorkspaceViewModel::setFolderOpenerForTests(FolderOpener opener)
+{
+    folderOpener_ = std::move(opener);
 }
 
 QString WorkspaceViewModel::contextBreadcrumb() const
@@ -240,11 +246,11 @@ void WorkspaceViewModel::reconcileSelection()
     const bool prevHasProjects = hasProjects_;
     hasProjects_ = !projects.isEmpty();
 
-    const QString prevProjId = selectedProjectId_;
-    const QString prevChatId = selectedChatId_;
-    const QString prevProjTitle = selectedProjectTitle_;
-    const QString prevChatTitle = selectedChatTitle_;
-    const bool prevReadOnly = selectedProjectReadOnly_;
+    const QString prevProjId = emittedProjectId_;
+    const QString prevChatId = emittedChatId_;
+    const QString prevProjTitle = emittedProjectTitle_;
+    const QString prevChatTitle = emittedChatTitle_;
+    const bool prevReadOnly = emittedReadOnly_;
 
     QSet<QString> validProjectIds;
     for (const auto &p : projects)
@@ -325,6 +331,11 @@ void WorkspaceViewModel::reconcileSelection()
         || prevProjTitle != selectedProjectTitle_
         || prevChatTitle != selectedChatTitle_
         || prevReadOnly != selectedProjectReadOnly_) {
+        emittedProjectId_ = selectedProjectId_;
+        emittedChatId_ = selectedChatId_;
+        emittedProjectTitle_ = selectedProjectTitle_;
+        emittedChatTitle_ = selectedChatTitle_;
+        emittedReadOnly_ = selectedProjectReadOnly_;
         emit selectionChanged();
     }
 }
@@ -486,7 +497,6 @@ bool WorkspaceViewModel::createProject(const QString &parentDirOrUrl, const QStr
     reconcileSelection();
     rebuildModel();
     saveSettings();
-    setNotice(tr("Проект создан: %1").arg(created.rootPath));
     return true;
 }
 
@@ -508,11 +518,6 @@ bool WorkspaceViewModel::openProject(const QString &projectDirOrUrl)
     reconcileSelection();
     rebuildModel();
     saveSettings();
-    if (opened.readOnly) {
-        setNotice(tr("Проект открыт только для чтения: %1").arg(opened.rootPath));
-    } else {
-        setNotice(tr("Проект открыт: %1").arg(opened.rootPath));
-    }
     return true;
 }
 
@@ -843,7 +848,6 @@ bool WorkspaceViewModel::detachProject(const QString &projectId)
     reconcileSelection();
     rebuildModel();
     saveSettings();
-    setNotice(tr("Проект убран из списка. Файлы на диске не изменены."));
     return true;
 }
 
@@ -936,7 +940,6 @@ bool WorkspaceViewModel::confirmTrash(const QString &itemId)
     reconcileSelection();
     rebuildModel();
     saveSettings();
-    setNotice(tr("Перемещено в системную корзину."));
     return true;
 }
 
@@ -947,7 +950,6 @@ bool WorkspaceViewModel::recoverOrphanChats(const QString &projectId)
     if (orphans.isEmpty())
         return true;
 
-    int recovered = 0;
     for (const QString &dirName : orphans) {
         const auto res = store_.recoverChat(projectId, dirName);
         if (!res.ok()) {
@@ -955,13 +957,11 @@ bool WorkspaceViewModel::recoverOrphanChats(const QString &projectId)
             rebuildModel();
             return false;
         }
-        ++recovered;
     }
     expandedProjectIds_.insert(projectId);
     reconcileSelection();
     rebuildModel();
     saveSettings();
-    setNotice(tr("Восстановлено чатов: %1").arg(recovered));
     return true;
 }
 
@@ -989,6 +989,43 @@ int WorkspaceViewModel::parentRowIndex(int rowIndex) const
     if (pid.isEmpty())
         return -1;
     return treeModel_.indexOfId(pid, true);
+}
+
+QVariantMap WorkspaceViewModel::rowInfo(int rowIndex) const
+{
+    const auto &rows = treeModel_.rows();
+    if (rowIndex < 0 || rowIndex >= rows.size())
+        return {};
+    const auto &r = rows.at(rowIndex);
+    return {
+        {QStringLiteral("itemId"), r.id},
+        {QStringLiteral("parentId"), r.parentId},
+        {QStringLiteral("isProject"), r.isProject},
+        {QStringLiteral("pinned"), r.pinned},
+        {QStringLiteral("readOnly"), r.readOnly},
+        {QStringLiteral("rootPath"), r.rootPath},
+        {QStringLiteral("missing"), r.missing},
+    };
+}
+
+bool WorkspaceViewModel::openItemFolder(const QString &itemId, bool isProject)
+{
+    clearMessages();
+    if (itemId.isEmpty())
+        return false;
+    const QString path = isProject ? store_.projectRoot(itemId) : store_.chatDir(itemId);
+    if (path.isEmpty() || !QFileInfo::exists(path)) {
+        setError(tr("Папка не найдена на диске."));
+        return false;
+    }
+    const bool ok = folderOpener_
+                        ? folderOpener_(path)
+                        : QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+    if (!ok) {
+        setError(tr("Не удалось открыть папку в системном файловом менеджере."));
+        return false;
+    }
+    return true;
 }
 
 QString WorkspaceViewModel::previewProjectPath(const QString &parentDirOrUrl, const QString &title) const

@@ -26,6 +26,8 @@ Item {
     property bool _menuCanMoveUp: false
     property bool _menuCanMoveDown: false
     property int _menuOrphanCount: 0
+    property string _menuRootPath: ""
+    property bool _menuMissing: false
 
     // Internal drag-and-drop state.
     property bool _dragging: false
@@ -35,8 +37,21 @@ Item {
     property bool _dragIsProject: false
     property bool _dragPinned: false
     property int _dropTargetIndex: -1
+    property string _dropTargetId: ""
+    property string _dropTargetParentId: ""
+    property bool _dropTargetIsProject: false
     property bool _dropAfter: false
     property bool _dropValid: false
+    property bool _syncingIndex: false
+
+    Connections {
+        target: Workspace
+        function onSelectionChanged() {
+            panelRoot._syncingIndex = true
+            treeList.currentIndex = Workspace.rowIndexForSelection()
+            panelRoot._syncingIndex = false
+        }
+    }
 
     function openCreateProjectDialog() {
         createProjectDialog.openDialog()
@@ -58,7 +73,7 @@ Item {
             qsTr("Новый чат"))
     }
 
-    function _openContextMenu(rowItem, itemId, parentId, title, isProject, pinned, readOnly, canMoveUp, canMoveDown, orphanCount) {
+    function _openContextMenu(rowItem, itemId, parentId, title, isProject, pinned, readOnly, canMoveUp, canMoveDown, orphanCount, rootPath, missing) {
         panelRoot._menuItemId = itemId
         panelRoot._menuParentId = parentId
         panelRoot._menuTitle = title
@@ -68,7 +83,22 @@ Item {
         panelRoot._menuCanMoveUp = canMoveUp
         panelRoot._menuCanMoveDown = canMoveDown
         panelRoot._menuOrphanCount = orphanCount
+        panelRoot._menuRootPath = rootPath
+        panelRoot._menuMissing = missing
         rowContextMenu.popup(rowItem)
+    }
+
+    function _resetDragState() {
+        panelRoot._dragging = false
+        panelRoot._dragStartIndex = -1
+        panelRoot._dragId = ""
+        panelRoot._dragParentId = ""
+        panelRoot._dropTargetIndex = -1
+        panelRoot._dropTargetId = ""
+        panelRoot._dropTargetParentId = ""
+        panelRoot._dropTargetIsProject = false
+        panelRoot._dropAfter = false
+        panelRoot._dropValid = false
     }
 
     function _updateDropTarget(sceneY) {
@@ -76,59 +106,80 @@ Item {
         const idx = treeList.indexAt(treeList.width / 2, local.y + treeList.contentY)
         if (idx < 0 || idx >= treeList.count) {
             panelRoot._dropTargetIndex = -1
+            panelRoot._dropTargetId = ""
+            panelRoot._dropValid = false
+            return
+        }
+        const info = Workspace.rowInfo(idx)
+        if (!info || !info.itemId) {
+            panelRoot._dropTargetIndex = -1
+            panelRoot._dropTargetId = ""
             panelRoot._dropValid = false
             return
         }
         const item = treeList.itemAtIndex(idx)
-        if (!item) {
-            panelRoot._dropTargetIndex = -1
-            panelRoot._dropValid = false
-            return
-        }
-        const itemTop = item.y - treeList.contentY
-        const mid = itemTop + item.height / 2
-        panelRoot._dropTargetIndex = idx
-        panelRoot._dropAfter = local.y >= mid
+        const itemTop = item ? (item.y - treeList.contentY) : 0
+        const itemH = item ? item.height : Theme.rowHeightCompact
+        const dropAfter = local.y >= (itemTop + itemH / 2)
 
-        const targetDelegate = item as WorkspaceTreeRow
-        if (!targetDelegate || targetDelegate.itemId === panelRoot._dragId) {
+        // When dragging a project over a chat belonging to another project, snap target to that parent project.
+        if (panelRoot._dragIsProject && !info.isProject && info.parentId.length > 0) {
+            const pIdx = Workspace.parentRowIndex(idx)
+            const pInfo = pIdx >= 0 ? Workspace.rowInfo(pIdx) : null
+            if (!pInfo || !pInfo.itemId || pInfo.itemId === panelRoot._dragId) {
+                panelRoot._dropTargetIndex = -1
+                panelRoot._dropTargetId = ""
+                panelRoot._dropValid = false
+                return
+            }
+            panelRoot._dropTargetIndex = idx
+            panelRoot._dropTargetId = pInfo.itemId
+            panelRoot._dropTargetParentId = ""
+            panelRoot._dropTargetIsProject = true
+            panelRoot._dropAfter = true
+            panelRoot._dropValid = (pInfo.pinned === panelRoot._dragPinned) && !pInfo.readOnly
+            return
+        }
+
+        panelRoot._dropTargetIndex = idx
+        panelRoot._dropTargetId = info.itemId
+        panelRoot._dropTargetParentId = info.parentId
+        panelRoot._dropTargetIsProject = info.isProject
+        panelRoot._dropAfter = dropAfter
+
+        if (info.itemId === panelRoot._dragId) {
             panelRoot._dropValid = false
             return
         }
-        const sameKind = targetDelegate.isProject === panelRoot._dragIsProject
-        const sameParent = panelRoot._dragIsProject || (targetDelegate.parentId === panelRoot._dragParentId)
-        const sameGroup = targetDelegate.pinned === panelRoot._dragPinned
-        panelRoot._dropValid = sameKind && sameParent && sameGroup && !targetDelegate.readOnly
+        const sameKind = info.isProject === panelRoot._dragIsProject
+        const sameParent = panelRoot._dragIsProject || (info.parentId === panelRoot._dragParentId)
+        const sameGroup = info.pinned === panelRoot._dragPinned
+        panelRoot._dropValid = sameKind && sameParent && sameGroup && !info.readOnly
     }
 
     function _finishDrop() {
         const wasDragging = panelRoot._dragging
-        const targetIdx = panelRoot._dropTargetIndex
-        const dropAfter = panelRoot._dropAfter
+        const dropValid = panelRoot._dropValid
         const dragId = panelRoot._dragId
         const dragIsProject = panelRoot._dragIsProject
         const dragParentId = panelRoot._dragParentId
+        const targetId = panelRoot._dropTargetId
+        const targetIsProject = panelRoot._dropTargetIsProject
+        const targetParentId = panelRoot._dropTargetParentId
+        const dropAfter = panelRoot._dropAfter
 
-        panelRoot._dragging = false
-        panelRoot._dragStartIndex = -1
-        panelRoot._dropTargetIndex = -1
-        panelRoot._dropValid = false
+        panelRoot._resetDragState()
 
-        if (!wasDragging || targetIdx < 0)
-            return
-        const targetItem = treeList.itemAtIndex(targetIdx) as WorkspaceTreeRow
-        if (!targetItem)
-            return
-        if (targetItem.itemId === dragId)
+        if (!wasDragging || !dropValid || targetId.length === 0 || targetId === dragId)
             return
 
         Workspace.reorderByDrop(
             dragId,
             dragIsProject,
             dragParentId,
-            targetItem.itemId,
-            targetItem.isProject,
-            targetItem.parentId,
+            targetId,
+            targetIsProject,
+            targetParentId,
             dropAfter)
     }
 
@@ -256,6 +307,7 @@ Item {
             Layout.fillHeight: true
             visible: Workspace.hasProjects
             clip: true
+            interactive: !panelRoot._dragging
             spacing: Theme.spacingTiny
             model: Workspace.treeModel
             activeFocusOnTab: true
@@ -335,12 +387,15 @@ Item {
                     panelRoot._openContextMenu(
                         row, row.itemId, row.parentId, row.title,
                         row.isProject, row.pinned, row.readOnly,
-                        row.canMoveUp, row.canMoveDown, row.orphanCount)
+                        row.canMoveUp, row.canMoveDown, row.orphanCount,
+                        row.rootPath, row.missing)
                     event.accepted = true
                 }
             }
 
             onCurrentIndexChanged: {
+                if (panelRoot._syncingIndex)
+                    return
                 if (currentIndex >= 0 && activeFocus) {
                     const row = itemAtIndex(currentIndex) as WorkspaceTreeRow
                     if (row)
@@ -358,15 +413,6 @@ Item {
             Layout.fillWidth: true
             visible: Workspace.hasProjects
             spacing: Theme.spacingSmall
-
-            LLOButton {
-                Layout.fillWidth: true
-                subtle: true
-                text: qsTr("+ Проект")
-                activeFocusOnTab: true
-                Accessible.name: qsTr("Создать проект")
-                onClicked: panelRoot.openCreateProjectDialog()
-            }
 
             LLOButton {
                 Layout.fillWidth: true
@@ -401,6 +447,7 @@ Item {
         required property bool missing
 
         height: Theme.rowHeightCompact
+        opacity: (panelRoot._dragging && panelRoot._dragId === rowRoot.itemId) ? 0.5 : 1.0
 
         readonly property bool isCurrentFocus: treeList.activeFocus && treeList.currentIndex === index
         readonly property bool showDropBefore: panelRoot._dragging && panelRoot._dropTargetIndex === index && !panelRoot._dropAfter
@@ -433,6 +480,7 @@ Item {
             id: rowMouse
             anchors.fill: parent
             hoverEnabled: true
+            preventStealing: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton
 
             property real pressY: 0
@@ -445,7 +493,8 @@ Item {
                     panelRoot._openContextMenu(
                         rowRoot, rowRoot.itemId, rowRoot.parentId, rowRoot.title,
                         rowRoot.isProject, rowRoot.pinned, rowRoot.readOnly,
-                        rowRoot.canMoveUp, rowRoot.canMoveDown, rowRoot.orphanCount)
+                        rowRoot.canMoveUp, rowRoot.canMoveDown, rowRoot.orphanCount,
+                        rowRoot.rootPath, rowRoot.missing)
                     return
                 }
                 pressX = mouse.x
@@ -477,15 +526,15 @@ Item {
                 if (panelRoot._dragging) {
                     panelRoot._finishDrop()
                 } else {
+                    panelRoot._syncingIndex = true
                     treeList.currentIndex = rowRoot.index
+                    panelRoot._syncingIndex = false
                     Workspace.selectItem(rowRoot.itemId, rowRoot.isProject)
                 }
             }
 
             onCanceled: {
-                panelRoot._dragging = false
-                panelRoot._dropTargetIndex = -1
-                panelRoot._dropValid = false
+                panelRoot._resetDragState()
             }
         }
 
@@ -570,7 +619,8 @@ Item {
                 onClicked: panelRoot._openContextMenu(
                                rowRoot, rowRoot.itemId, rowRoot.parentId, rowRoot.title,
                                rowRoot.isProject, rowRoot.pinned, rowRoot.readOnly,
-                               rowRoot.canMoveUp, rowRoot.canMoveDown, rowRoot.orphanCount)
+                               rowRoot.canMoveUp, rowRoot.canMoveDown, rowRoot.orphanCount,
+                               rowRoot.rootPath, rowRoot.missing)
                 background: Rectangle {
                     radius: Theme.controlRadius
                     color: menuBtn.down ? Theme.selected
@@ -594,6 +644,11 @@ Item {
             text: qsTr("Создать чат…")
             enabled: panelRoot._menuIsProject && !panelRoot._menuReadOnly
             onTriggered: panelRoot.openCreateChatDialog(panelRoot._menuItemId)
+        }
+        Action {
+            text: panelRoot._menuIsProject ? qsTr("Открыть папку проекта") : qsTr("Открыть папку чата")
+            enabled: panelRoot._menuRootPath.length > 0 && !panelRoot._menuMissing
+            onTriggered: Workspace.openItemFolder(panelRoot._menuItemId, panelRoot._menuIsProject)
         }
         Action {
             text: qsTr("Переименовать…")

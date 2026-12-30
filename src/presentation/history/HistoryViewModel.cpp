@@ -1,7 +1,11 @@
 #include "presentation/history/HistoryViewModel.h"
 
+#include <QClipboard>
 #include <QDir>
 #include <QFileInfo>
+#include <QGuiApplication>
+#include <QImage>
+#include <QMimeData>
 #include <QSet>
 #include <QUrl>
 #include <QVariantMap>
@@ -177,8 +181,21 @@ HistoryListModel::EntryItem HistoryViewModel::buildEntryItem(const domain::Histo
     item.prompt = entry.request.prompt;
     item.providerId = entry.request.providerId;
     item.modelId = entry.request.modelId;
+    const int slashPos = entry.request.modelId.lastIndexOf(QLatin1Char('/'));
+    item.modelShortName = slashPos >= 0 ? entry.request.modelId.mid(slashPos + 1) : entry.request.modelId;
     item.mode = entry.request.mode;
     item.paramsSummary = formatParamsSummary(entry.request.values);
+    item.aspectRatio = entry.request.values.value(QStringLiteral("aspect_ratio")).toString();
+    if (item.aspectRatio.isEmpty())
+        item.aspectRatio = entry.request.values.value(QStringLiteral("ratio")).toString();
+    item.resolution = entry.request.values.value(QStringLiteral("resolution")).toString();
+    if (item.resolution.isEmpty())
+        item.resolution = entry.request.values.value(QStringLiteral("size")).toString();
+    const QVariant durVar = entry.request.values.contains(QStringLiteral("duration"))
+                                ? entry.request.values.value(QStringLiteral("duration"))
+                                : entry.request.values.value(QStringLiteral("seconds"));
+    if (durVar.isValid() && !durVar.isNull() && !durVar.toString().isEmpty())
+        item.durationText = tr("%1с").arg(durVar.toString());
 
     const QString chatPath = workspace_.chatDir(entry.request.chatId);
     QHash<QString, domain::Asset> assetsById;
@@ -218,11 +235,33 @@ HistoryListModel::EntryItem HistoryViewModel::buildEntryItem(const domain::Histo
         const bool missing = !safe || !QFileInfo::exists(absPath);
         const QString kind = outputKindFromMime(o.mime, o.relPath);
 
+        QString thumbUrlStr;
+        if (!missing && kind == QLatin1String("video")) {
+            const QUrl cached = mediaStore_.cachedVideoThumbnail(o.sha256, 480);
+            if (!cached.isEmpty()) {
+                thumbUrlStr = cached.toString();
+            } else {
+                const quint64 epoch = chatEpoch_;
+                const QString reqId = entry.request.requestId;
+                const QString outId = o.id;
+                mediaStore_.requestVideoThumbnail(
+                    absPath,
+                    o.sha256,
+                    480,
+                    [this, epoch, reqId, outId](const QUrl &url) {
+                        if (epoch != chatEpoch_ || url.isEmpty())
+                            return;
+                        model_.updateOutputThumbnail(reqId, outId, url);
+                    });
+            }
+        }
+
         item.outputs.append(QVariantMap{
             {QStringLiteral("id"), o.id},
             {QStringLiteral("relPath"), o.relPath},
             {QStringLiteral("absPath"), absPath},
             {QStringLiteral("fileUrl"), missing ? QString() : QUrl::fromLocalFile(absPath).toString()},
+            {QStringLiteral("thumbnailUrl"), thumbUrlStr},
             {QStringLiteral("mime"), o.mime},
             {QStringLiteral("kind"), kind},
             {QStringLiteral("bytes"), o.bytes},
@@ -241,6 +280,7 @@ void HistoryViewModel::setActiveChat(const QString &chatId)
         return;
 
     activeChatId_ = chatId;
+    ++chatEpoch_;
     hasMoreOlder_ = false;
     oldestLoadedRequestId_.clear();
     clearMessages();
@@ -384,7 +424,6 @@ bool HistoryViewModel::exportOutputAs(
         setError(status.error().safeMessage);
         return false;
     }
-    setNotice(tr("Файл сохранён (побайтовая копия): %1").arg(target));
     return true;
 }
 
@@ -408,6 +447,38 @@ bool HistoryViewModel::openOutputExternally(const QString &absPath)
         return false;
     }
     return true;
+}
+
+bool HistoryViewModel::copyOutputFileToClipboard(const QString &absPath)
+{
+    clearMessages();
+    const QFileInfo fi(absPath);
+    if (!fi.exists() || !fi.isFile()) {
+        setError(tr("Файл недоступен на диске."));
+        return false;
+    }
+    QClipboard *cb = QGuiApplication::clipboard();
+    if (!cb)
+        return false;
+
+    auto *mime = new QMimeData();
+    mime->setUrls({QUrl::fromLocalFile(fi.absoluteFilePath())});
+    const QString lower = fi.suffix().toLower();
+    if (lower == QLatin1String("png") || lower == QLatin1String("jpg")
+        || lower == QLatin1String("jpeg") || lower == QLatin1String("webp")
+        || lower == QLatin1String("bmp") || lower == QLatin1String("gif")) {
+        const QImage img(fi.absoluteFilePath());
+        if (!img.isNull())
+            mime->setImageData(img);
+    }
+    cb->setMimeData(mime);
+    return true;
+}
+
+void HistoryViewModel::copyTextToClipboard(const QString &text)
+{
+    if (QClipboard *cb = QGuiApplication::clipboard())
+        cb->setText(text);
 }
 
 bool HistoryViewModel::recoverMissingOutput(
@@ -446,7 +517,6 @@ bool HistoryViewModel::recoverMissingOutput(
     }
 
     refreshEntry(requestId);
-    setNotice(tr("Файл восстановлен после проверки контрольной суммы SHA-256."));
     return true;
 }
 

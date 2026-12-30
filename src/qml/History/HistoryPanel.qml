@@ -16,6 +16,7 @@ Item {
 
     property bool _atBottom: true
     property bool _hasUnreadNew: false
+    property string activeVideoKey: ""
     property string _pendingExportOutputId: ""
     property string _pendingRecoverRequestId: ""
     property string _pendingRecoverOutputId: ""
@@ -45,6 +46,7 @@ Item {
         }
         function onChatChanged() {
             panelRoot._hasUnreadNew = false
+            panelRoot.activeVideoKey = ""
             Qt.callLater(panelRoot.scrollToLatest)
         }
     }
@@ -81,11 +83,11 @@ Item {
             }
         }
 
-        // Notice / error strip
+        // Error strip (only actual errors, no routine info notices)
         Rectangle {
             Layout.fillWidth: true
-            visible: History.lastError.length > 0 || History.lastNotice.length > 0
-            color: History.lastError.length > 0 ? Theme.warningBg : Theme.surfaceSunken
+            visible: History.lastError.length > 0
+            color: Theme.warningBg
             radius: Theme.radius
             implicitHeight: msgRow.implicitHeight + Theme.spacingSmall * 2
 
@@ -97,9 +99,9 @@ Item {
 
                 LLOLabel {
                     Layout.fillWidth: true
-                    text: History.lastError.length > 0 ? History.lastError : History.lastNotice
+                    text: History.lastError
                     font: Theme.caption
-                    color: History.lastError.length > 0 ? Theme.error : Theme.textSecondary
+                    color: Theme.error
                     wrapMode: Text.WrapAnywhere
                 }
 
@@ -113,40 +115,6 @@ Item {
                     onClicked: History.clearMessages()
                 }
             }
-        }
-
-        // Empty chat CTA when project is selected without active chat
-        ColumnLayout {
-            Layout.fillWidth: true
-            visible: Workspace.hasProjects && Workspace.selectedProjectId.length > 0 && !Workspace.hasActiveChat
-            spacing: Theme.spacing
-
-            LLOLabel {
-                Layout.fillWidth: true
-                text: qsTr("В выбранном проекте нет активного чата. Создайте чат, чтобы начать работу.")
-                color: Theme.textSecondary
-                wrapMode: Text.WordWrap
-                Accessible.name: text
-            }
-
-            LLOButton {
-                emphasis: true
-                text: qsTr("Создать чат")
-                enabled: !Workspace.selectedProjectReadOnly
-                activeFocusOnTab: true
-                Accessible.name: text
-                onClicked: panelRoot.createChatRequested()
-            }
-        }
-
-        // Empty history state
-        LLOLabel {
-            Layout.fillWidth: true
-            visible: Workspace.hasActiveChat && historyList.count === 0
-            text: qsTr("История пока пуста. Введите запрос в редакторе ниже и нажмите «Генерировать».")
-            color: Theme.textMuted
-            font: Theme.bodySmall
-            wrapMode: Text.WordWrap
         }
 
         // Paginated history feed
@@ -194,6 +162,10 @@ Item {
 
                 delegate: HistoryEntryCard {
                     width: historyList.width - Theme.spacingSmall
+                    listContentY: historyList.contentY
+                    listHeight: historyList.height
+                    activeVideoKey: panelRoot.activeVideoKey
+                    onVideoActivated: (k) => panelRoot.activeVideoKey = k
                     onPreviewImageRequested: (outputObj) => imageViewer.openOutput(outputObj)
                     onExportOutputRequested: (outputId) => {
                         panelRoot._pendingExportOutputId = outputId

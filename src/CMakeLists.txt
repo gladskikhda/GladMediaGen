@@ -67,6 +67,8 @@ add_library(gladmediagen_media STATIC
     media/AtomicMediaFile.cpp
     media/ThumbnailPool.h
     media/ThumbnailPool.cpp
+    media/VideoThumbnailExtractor.h
+    media/VideoThumbnailExtractor.cpp
     media/FileReveal.h
     media/FileReveal.cpp
     media/MediaStore.h
@@ -221,6 +223,8 @@ set(GLADMEDIAGEN_QML_FILES
     qml/Common/LLOLabel.qml
     qml/Common/LLORadioButton.qml
     qml/Common/LLOSpinBox.qml
+    qml/Common/AspectRatioComboBox.qml
+    qml/Common/SliderNumberField.qml
     qml/Common/ParamsTableEditor.qml
     qml/Common/RerunConfirmDialog.qml
     qml/Common/SecretKeyField.qml
@@ -229,6 +233,7 @@ set(GLADMEDIAGEN_QML_FILES
     qml/Common/SettingsSurface.qml
     qml/Common/SettingsTabBar.qml
     qml/Composer/AttachmentCard.qml
+    qml/Composer/FramesSlotsBar.qml
     qml/Composer/ComposerPanel.qml
     qml/History/HistoryEntryCard.qml
     qml/History/HistoryPanel.qml

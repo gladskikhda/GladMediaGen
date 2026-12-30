@@ -72,6 +72,23 @@ private slots:
         QCOMPARE(dense.oldToDenseTag.value(QStringLiteral("@image10")), QStringLiteral("@image2"));
         QCOMPARE(dense.oldToDenseTag.value(QStringLiteral("@video3")), QStringLiteral("@video1"));
     }
+
+    void testRewriteTagsAfterRemoval()
+    {
+        const QString prompt = QStringLiteral(
+            "Keep @image2, drop @image1, shift @image10 and keep mail@image1.org and @image1_extra");
+        const QSet<QString> removed{QStringLiteral("@image1")};
+        const QMap<QString, QString> remap{
+            {QStringLiteral("@image2"), QStringLiteral("@image1")},
+            {QStringLiteral("@image10"), QStringLiteral("@image2")},
+        };
+        const QString out = PromptTagParser::rewriteTagsAfterRemoval(prompt, removed, remap);
+        QVERIFY(out.contains(QStringLiteral("Keep @image1")));
+        QVERIFY(out.contains(QStringLiteral("shift @image2")));
+        QVERIFY(!out.contains(QStringLiteral("drop @image1")));
+        QVERIFY(out.contains(QStringLiteral("mail@image1.org")));
+        QVERIFY(out.contains(QStringLiteral("@image1_extra")));
+    }
 };
 
 QTEST_MAIN(TestPromptTagParser)

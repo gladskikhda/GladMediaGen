@@ -32,10 +32,18 @@ QVariant HistoryListModel::data(const QModelIndex &index, int role) const
         return item.providerId;
     case ModelIdRole:
         return item.modelId;
+    case ModelShortNameRole:
+        return item.modelShortName;
     case ModeRole:
         return item.mode;
     case ParamsSummaryRole:
         return item.paramsSummary;
+    case AspectRatioRole:
+        return item.aspectRatio;
+    case ResolutionRole:
+        return item.resolution;
+    case DurationTextRole:
+        return item.durationText;
     case AttachmentsRole:
         return item.attachments;
     case StateRole:
@@ -67,8 +75,12 @@ QHash<int, QByteArray> HistoryListModel::roleNames() const
         {PromptRole, "prompt"},
         {ProviderIdRole, "providerId"},
         {ModelIdRole, "modelId"},
+        {ModelShortNameRole, "modelShortName"},
         {ModeRole, "mode"},
         {ParamsSummaryRole, "paramsSummary"},
+        {AspectRatioRole, "aspectRatio"},
+        {ResolutionRole, "resolution"},
+        {DurationTextRole, "durationText"},
         {AttachmentsRole, "attachments"},
         {StateRole, "state"},
         {StateLabelRole, "stateLabel"},
@@ -113,6 +125,30 @@ bool HistoryListModel::upsertEntry(const EntryItem &item)
     items_.append(item);
     endInsertRows();
     return true;
+}
+
+bool HistoryListModel::updateOutputThumbnail(
+    const QString &requestId,
+    const QString &outputId,
+    const QUrl &thumbUrl)
+{
+    const int idx = indexOfRequest(requestId);
+    if (idx < 0)
+        return false;
+    auto &outs = items_[idx].outputs;
+    for (int i = 0; i < outs.size(); ++i) {
+        QVariantMap m = outs[i].toMap();
+        if (m.value(QStringLiteral("id")).toString() == outputId) {
+            if (m.value(QStringLiteral("thumbnailUrl")).toString() == thumbUrl.toString())
+                return false;
+            m.insert(QStringLiteral("thumbnailUrl"), thumbUrl.toString());
+            outs[i] = m;
+            const QModelIndex mi = index(idx, 0);
+            emit dataChanged(mi, mi, {OutputsRole});
+            return true;
+        }
+    }
+    return false;
 }
 
 int HistoryListModel::indexOfRequest(const QString &requestId) const

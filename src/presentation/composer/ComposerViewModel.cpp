@@ -104,6 +104,11 @@ void ComposerViewModel::setModelAvailabilityChecker(ModelAvailabilityChecker che
     modelAvailabilityChecker_ = std::move(checker);
 }
 
+void ComposerViewModel::setEnsureChatCallback(EnsureChatCallback callback)
+{
+    ensureChatCallback_ = std::move(callback);
+}
+
 void ComposerViewModel::setAutosaveIntervalMs(int ms)
 {
     autosaveTimer_.setInterval(qMax(10, ms));
@@ -121,8 +126,11 @@ void ComposerViewModel::setPrompt(const QString &text)
 
 QString ComposerViewModel::draftStateText() const
 {
-    if (activeChatId_.isEmpty())
+    if (activeChatId_.isEmpty()) {
+        if (!activeProjectId_.isEmpty() && !isReadOnly_)
+            return tr("Новый чат");
         return tr("Чат не выбран");
+    }
     if (isReadOnly_)
         return tr("Только чтение");
     if (hasConflict_)
@@ -136,8 +144,17 @@ QString ComposerViewModel::draftStateText() const
 
 void ComposerViewModel::setActiveChat(const QString &chatId)
 {
-    if (chatId == activeChatId_) {
-        const domain::ProjectId pid = workspace_.projectIdForChat(chatId);
+    const domain::ProjectId projectId = chatId.isEmpty() ? QString() : workspace_.projectIdForChat(chatId);
+    setActiveContext(projectId, chatId);
+}
+
+void ComposerViewModel::setActiveContext(const QString &projectId, const QString &chatId)
+{
+    if (ensuringChat_)
+        return;
+
+    if (projectId == activeProjectId_ && chatId == activeChatId_) {
+        const domain::ProjectId pid = !chatId.isEmpty() ? workspace_.projectIdForChat(chatId) : projectId;
         const bool newRo = pid.isEmpty() ? false : workspace_.isProjectReadOnly(pid);
         if (newRo != isReadOnly_) {
             isReadOnly_ = newRo;
@@ -160,12 +177,16 @@ void ComposerViewModel::setActiveChat(const QString &chatId)
     lastSaveError_.clear();
     ++chatEpoch_;
 
+    activeProjectId_ = projectId;
     activeChatId_ = chatId;
+
     if (activeChatId_.isEmpty()) {
-        isReadOnly_ = false;
+        isReadOnly_ = activeProjectId_.isEmpty() ? false : workspace_.isProjectReadOnly(activeProjectId_);
         draft_ = {};
         assetsById_.clear();
+        missingModelError_.clear();
         dirty_ = false;
+        ensureNextTagCounters(draft_);
         emit chatChanged();
         emit promptChanged();
         emit selectionParamsChanged();
@@ -176,8 +197,10 @@ void ComposerViewModel::setActiveChat(const QString &chatId)
         return;
     }
 
-    const domain::ProjectId projectId = workspace_.projectIdForChat(activeChatId_);
-    isReadOnly_ = projectId.isEmpty() ? true : workspace_.isProjectReadOnly(projectId);
+    const domain::ProjectId resolvedProject = workspace_.projectIdForChat(activeChatId_);
+    if (!resolvedProject.isEmpty())
+        activeProjectId_ = resolvedProject;
+    isReadOnly_ = activeProjectId_.isEmpty() ? true : workspace_.isProjectReadOnly(activeProjectId_);
     loadDraftForActiveChat();
     emit chatChanged();
     emit promptChanged();
@@ -186,6 +209,43 @@ void ComposerViewModel::setActiveChat(const QString &chatId)
     rebuildAttachmentLists();
     rebuildPendingAndErrorLists();
     recomputeValidation();
+}
+
+bool ComposerViewModel::ensureActiveChatForPendingDraft()
+{
+    if (!activeChatId_.isEmpty())
+        return true;
+    if (activeProjectId_.isEmpty() || isReadOnly_ || !ensureChatCallback_)
+        return false;
+
+    const domain::Draft pendingDraft = draft_;
+    ensuringChat_ = true;
+    const QString newChatId = ensureChatCallback_(activeProjectId_);
+    ensuringChat_ = false;
+
+    if (newChatId.isEmpty())
+        return false;
+
+    activeChatId_ = newChatId;
+    loadDraftForActiveChat();
+    draft_.prompt = pendingDraft.prompt;
+    if (!pendingDraft.providerId.isEmpty())
+        draft_.providerId = pendingDraft.providerId;
+    if (!pendingDraft.modelId.isEmpty())
+        draft_.modelId = pendingDraft.modelId;
+    if (!pendingDraft.mode.isEmpty())
+        draft_.mode = pendingDraft.mode;
+    if (!pendingDraft.values.isEmpty())
+        draft_.values = pendingDraft.values;
+    dirty_ = true;
+    flushDraft();
+    emit chatChanged();
+    emit promptChanged();
+    emit selectionParamsChanged();
+    emit draftStateChanged();
+    rebuildAttachmentLists();
+    recomputeValidation();
+    return true;
 }
 
 void ComposerViewModel::loadDraftForActiveChat()
@@ -326,9 +386,73 @@ QString ComposerViewModel::allocateNextTag(domain::AssetKind kind)
     return PromptTagParser::formatTag(kind, num);
 }
 
+void ComposerViewModel::compactAndRenumberBindings(const QSet<QString> &removedTags)
+{
+    QMap<domain::AssetKind, int> counters;
+    QMap<QString, QString> oldToNew;
+
+    for (auto &b : draft_.bindings) {
+        domain::AssetKind kind = domain::AssetKind::Image;
+        const auto ait = assetsById_.constFind(b.assetId);
+        if (ait != assetsById_.constEnd())
+            kind = ait.value().asset.kind;
+        else
+            PromptTagParser::parseTagNumber(b.tag, &kind);
+
+        const int nextNum = counters.value(kind, 0) + 1;
+        counters.insert(kind, nextNum);
+        const QString newTag = PromptTagParser::formatTag(kind, nextNum);
+        if (newTag != b.tag)
+            oldToNew.insert(b.tag, newTag);
+        b.tag = newTag;
+    }
+
+    for (const auto kind : {domain::AssetKind::Image, domain::AssetKind::Video, domain::AssetKind::Audio})
+        draft_.nextTags.insert(kind, counters.value(kind, 0) + 1);
+
+    const QString rewritten = PromptTagParser::rewriteTagsAfterRemoval(draft_.prompt, removedTags, oldToNew);
+    if (rewritten != draft_.prompt) {
+        draft_.prompt = rewritten;
+        emit promptChanged();
+    }
+}
+
 void ComposerViewModel::requestThumbnailForAsset(const domain::AssetId &assetId)
 {
+    const auto it = assetsById_.constFind(assetId);
+    if (it == assetsById_.constEnd() || it.value().missing)
+        return;
+
     const quint64 epoch = chatEpoch_;
+    if (it.value().asset.kind == domain::AssetKind::Video) {
+        const auto pathRes = mediaStore_.resolveAssetPath(assetId);
+        if (!pathRes.ok())
+            return;
+        const QUrl cached = mediaStore_.cachedVideoThumbnail(it.value().asset.sha256, 160);
+        if (!cached.isEmpty()) {
+            assetsById_[assetId].thumbnailUrl = cached;
+            rebuildAttachmentLists();
+            return;
+        }
+        mediaStore_.requestVideoThumbnail(
+            pathRes.value(),
+            it.value().asset.sha256,
+            160,
+            [this, assetId, epoch](const QUrl &url) {
+                if (epoch != chatEpoch_ || url.isEmpty())
+                    return;
+                auto mutIt = assetsById_.find(assetId);
+                if (mutIt == assetsById_.end())
+                    return;
+                mutIt.value().thumbnailUrl = url;
+                rebuildAttachmentLists();
+            });
+        return;
+    }
+
+    if (it.value().asset.kind != domain::AssetKind::Image)
+        return;
+
     auto future = mediaStore_.thumbnailAsync(assetId, 96);
     auto *watcher = new QFutureWatcher<domain::Result<QUrl>>(this);
     connect(watcher, &QFutureWatcher<domain::Result<QUrl>>::finished, this, [this, watcher, assetId, epoch]() {
@@ -336,10 +460,10 @@ void ComposerViewModel::requestThumbnailForAsset(const domain::AssetId &assetId)
         watcher->deleteLater();
         if (epoch != chatEpoch_ || !res.ok())
             return;
-        auto it = assetsById_.find(assetId);
-        if (it == assetsById_.end())
+        auto mutIt = assetsById_.find(assetId);
+        if (mutIt == assetsById_.end())
             return;
-        it.value().thumbnailUrl = res.value();
+        mutIt.value().thumbnailUrl = res.value();
         rebuildAttachmentLists();
     });
     watcher->setFuture(future);
@@ -420,6 +544,8 @@ void ComposerViewModel::attachFiles(const QStringList &pathsOrUrls)
 {
     if (!canEdit())
         return;
+    if (!ensureActiveChatForPendingDraft())
+        return;
 
     for (const QString &raw : pathsOrUrls) {
         const QString sourcePath = normalizeLocalPath(raw);
@@ -429,9 +555,148 @@ void ComposerViewModel::attachFiles(const QStringList &pathsOrUrls)
         const QString importId = ids_.nextId();
         auto cancelFlag = std::make_shared<std::atomic<bool>>(false);
         activeImports_.append({importId, fileName, activeChatId_, cancelFlag});
-        startImportWorker(importId, activeChatId_, fileName, sourcePath, {}, cancelFlag);
+        startImportWorker(
+            importId, activeChatId_, fileName, sourcePath, {}, cancelFlag,
+            domain::InputRole::Reference, framesModeActive_);
     }
     rebuildPendingAndErrorLists();
+}
+
+void ComposerViewModel::attachFileToFrameSlot(const QString &roleStr, const QString &pathOrUrl)
+{
+    if (!canEdit())
+        return;
+    if (!ensureActiveChatForPendingDraft())
+        return;
+
+    const domain::InputRole role = roleFromString(roleStr);
+    if (role != domain::InputRole::FirstFrame && role != domain::InputRole::LastFrame)
+        return;
+
+    const QString sourcePath = normalizeLocalPath(pathOrUrl);
+    if (sourcePath.isEmpty())
+        return;
+    const QString fileName = media::sanitizeOriginalFileName(QFileInfo(sourcePath).fileName());
+    const QString importId = ids_.nextId();
+    auto cancelFlag = std::make_shared<std::atomic<bool>>(false);
+    activeImports_.append({importId, fileName, activeChatId_, cancelFlag});
+    startImportWorker(importId, activeChatId_, fileName, sourcePath, {}, cancelFlag, role, true);
+    rebuildPendingAndErrorLists();
+}
+
+bool ComposerViewModel::swapFrameSlots()
+{
+    if (!canEdit())
+        return false;
+    bool changed = false;
+    for (auto &b : draft_.bindings) {
+        if (b.role == domain::InputRole::FirstFrame) {
+            b.role = domain::InputRole::LastFrame;
+            changed = true;
+        } else if (b.role == domain::InputRole::LastFrame) {
+            b.role = domain::InputRole::FirstFrame;
+            changed = true;
+        }
+    }
+    if (!changed)
+        return false;
+
+    std::stable_sort(draft_.bindings.begin(), draft_.bindings.end(), [](const domain::Binding &a, const domain::Binding &b) {
+        auto rank = [](domain::InputRole r) {
+            if (r == domain::InputRole::FirstFrame)
+                return 0;
+            if (r == domain::InputRole::LastFrame)
+                return 1;
+            return 2;
+        };
+        return rank(a.role) < rank(b.role);
+    });
+    compactAndRenumberBindings({});
+    rebuildAttachmentLists();
+    markDirty();
+    recomputeValidation();
+    return true;
+}
+
+bool ComposerViewModel::clearFrameSlot(const QString &roleStr)
+{
+    if (!canEdit())
+        return false;
+    const domain::InputRole role = roleFromString(roleStr);
+    QSet<QString> removedTags;
+    for (int i = draft_.bindings.size() - 1; i >= 0; --i) {
+        if (draft_.bindings.at(i).role == role) {
+            removedTags.insert(draft_.bindings.at(i).tag);
+            draft_.bindings.removeAt(i);
+        }
+    }
+    if (removedTags.isEmpty())
+        return false;
+    compactAndRenumberBindings(removedTags);
+    rebuildAttachmentLists();
+    markDirty();
+    recomputeValidation();
+    return true;
+}
+
+void ComposerViewModel::syncFramesMode(bool isFramesMode)
+{
+    if (framesModeActive_ == isFramesMode && !isFramesMode)
+        return;
+    framesModeActive_ = isFramesMode;
+
+    if (draft_.bindings.isEmpty()) {
+        rebuildAttachmentLists();
+        return;
+    }
+
+    if (isFramesMode) {
+        QList<domain::Binding> kept;
+        QSet<QString> removedTags;
+        int imgCount = 0;
+        for (auto b : draft_.bindings) {
+            domain::AssetKind kind = domain::AssetKind::Image;
+            const auto ait = assetsById_.constFind(b.assetId);
+            if (ait != assetsById_.constEnd())
+                kind = ait.value().asset.kind;
+            else
+                PromptTagParser::parseTagNumber(b.tag, &kind);
+
+            if (kind == domain::AssetKind::Image && imgCount < 2) {
+                b.role = (imgCount == 0) ? domain::InputRole::FirstFrame : domain::InputRole::LastFrame;
+                kept.append(b);
+                ++imgCount;
+            } else {
+                removedTags.insert(b.tag);
+            }
+        }
+        if (removedTags.isEmpty() && kept.size() == draft_.bindings.size()) {
+            bool rolesChanged = false;
+            for (int i = 0; i < kept.size(); ++i) {
+                if (kept[i].role != draft_.bindings[i].role)
+                    rolesChanged = true;
+            }
+            if (!rolesChanged)
+                return;
+        }
+        draft_.bindings = std::move(kept);
+        compactAndRenumberBindings(removedTags);
+    } else {
+        bool rolesChanged = false;
+        for (auto &b : draft_.bindings) {
+            if (b.role == domain::InputRole::FirstFrame || b.role == domain::InputRole::LastFrame) {
+                b.role = domain::InputRole::Reference;
+                rolesChanged = true;
+            }
+        }
+        if (!rolesChanged)
+            return;
+    }
+
+    rebuildAttachmentLists();
+    if (canEdit())
+        markDirty();
+    recomputeValidation();
 }
 
 void ComposerViewModel::startImportWorker(
@@ -440,7 +705,9 @@ void ComposerViewModel::startImportWorker(
     const QString &fileName,
     const QString &sourcePath,
     const QByteArray &inlinePngBytes,
-    const std::shared_ptr<std::atomic<bool>> &cancelFlag)
+    const std::shared_ptr<std::atomic<bool>> &cancelFlag,
+    domain::InputRole targetRole,
+    bool restrictToImage)
 {
     const QString chatPath = workspace_.chatDir(chatId);
     const domain::ProjectId projectId = workspace_.projectIdForChat(chatId);
@@ -449,7 +716,7 @@ void ComposerViewModel::startImportWorker(
     const quint64 epoch = chatEpoch_;
 
     auto *watcher = new QFutureWatcher<IngestWorkerResult>(this);
-    connect(watcher, &QFutureWatcher<IngestWorkerResult>::finished, this, [this, watcher, importId, chatId, fileName, epoch]() {
+    connect(watcher, &QFutureWatcher<IngestWorkerResult>::finished, this, [this, watcher, importId, chatId, fileName, epoch, targetRole, restrictToImage]() {
         const IngestWorkerResult result = watcher->result();
         watcher->deleteLater();
 
@@ -476,19 +743,67 @@ void ComposerViewModel::startImportWorker(
             return;
         }
 
+        if (restrictToImage && result.asset.kind != domain::AssetKind::Image) {
+            errorEntries_.append({ids_.nextId(), fileName, tr("В режиме кадров поддерживаются только изображения.")});
+            rebuildPendingAndErrorLists();
+            return;
+        }
+
         mediaStore_.registerAsset(chatId, result.asset);
         AssetMeta meta;
         meta.asset = result.asset;
         meta.missing = false;
         assetsById_.insert(result.asset.id, meta);
 
+        domain::InputRole effectiveRole = targetRole;
+        QSet<QString> removedTags;
+        if (effectiveRole == domain::InputRole::Reference && framesModeActive_) {
+            bool hasFirst = false;
+            bool hasLast = false;
+            for (const auto &existing : draft_.bindings) {
+                if (existing.role == domain::InputRole::FirstFrame)
+                    hasFirst = true;
+                else if (existing.role == domain::InputRole::LastFrame)
+                    hasLast = true;
+            }
+            if (!hasFirst)
+                effectiveRole = domain::InputRole::FirstFrame;
+            else if (!hasLast)
+                effectiveRole = domain::InputRole::LastFrame;
+            else
+                effectiveRole = domain::InputRole::LastFrame;
+        }
+
+        if (effectiveRole == domain::InputRole::FirstFrame || effectiveRole == domain::InputRole::LastFrame) {
+            for (int i = draft_.bindings.size() - 1; i >= 0; --i) {
+                if (draft_.bindings.at(i).role == effectiveRole) {
+                    removedTags.insert(draft_.bindings.at(i).tag);
+                    draft_.bindings.removeAt(i);
+                }
+            }
+        }
+
         domain::Binding b;
         b.tag = allocateNextTag(result.asset.kind);
         b.assetId = result.asset.id;
-        b.role = domain::InputRole::Reference;
+        b.role = effectiveRole;
         draft_.bindings.append(b);
 
-        if (result.asset.kind == domain::AssetKind::Image)
+        if (effectiveRole == domain::InputRole::FirstFrame || effectiveRole == domain::InputRole::LastFrame) {
+            std::stable_sort(draft_.bindings.begin(), draft_.bindings.end(), [](const domain::Binding &a, const domain::Binding &c) {
+                auto rank = [](domain::InputRole r) {
+                    if (r == domain::InputRole::FirstFrame)
+                        return 0;
+                    if (r == domain::InputRole::LastFrame)
+                        return 1;
+                    return 2;
+                };
+                return rank(a.role) < rank(c.role);
+            });
+            compactAndRenumberBindings(removedTags);
+        }
+
+        if (result.asset.kind == domain::AssetKind::Image || result.asset.kind == domain::AssetKind::Video)
             requestThumbnailForAsset(result.asset.id);
 
         rebuildPendingAndErrorLists();
@@ -618,6 +933,8 @@ bool ComposerViewModel::pasteImageFromClipboard()
 {
     if (!canEdit())
         return false;
+    if (!ensureActiveChatForPendingDraft())
+        return false;
     const QClipboard *cb = QGuiApplication::clipboard();
     if (!cb)
         return false;
@@ -646,8 +963,8 @@ bool ComposerViewModel::removeAttachment(const QString &tag)
         return false;
     for (int i = 0; i < draft_.bindings.size(); ++i) {
         if (draft_.bindings.at(i).tag == tag) {
-            // R05: never decrement nextTags or renumber remaining attachments.
             draft_.bindings.removeAt(i);
+            compactAndRenumberBindings({tag});
             rebuildAttachmentLists();
             markDirty();
             recomputeValidation();
@@ -881,8 +1198,10 @@ bool ComposerViewModel::applyPendingRerun()
     missingModelError_ = applied.missingModelError;
 
     for (auto it = assetsById_.constBegin(); it != assetsById_.constEnd(); ++it) {
-        if (!it.value().missing && it.value().asset.kind == domain::AssetKind::Image)
+        if (!it.value().missing
+            && (it.value().asset.kind == domain::AssetKind::Image || it.value().asset.kind == domain::AssetKind::Video)) {
             requestThumbnailForAsset(it.key());
+        }
     }
 
     emit promptChanged();
@@ -902,6 +1221,8 @@ bool ComposerViewModel::requestSubmit()
 {
     if (!canSubmit_)
         return false;
+    if (!ensureActiveChatForPendingDraft())
+        return false;
     if (dirty_ && !flushDraft())
         return false;
     if (lastSubmittedRevision_ == draft_.revision && !dirty_)
@@ -917,6 +1238,9 @@ void ComposerViewModel::rebuildAttachmentLists()
     imageAttachments_.clear();
     videoAttachments_.clear();
     audioAttachments_.clear();
+    allAttachments_.clear();
+    firstFrameAttachment_.clear();
+    lastFrameAttachment_.clear();
 
     for (const auto &b : draft_.bindings) {
         const AssetMeta meta = assetsById_.value(b.assetId);
@@ -955,7 +1279,17 @@ void ComposerViewModel::rebuildAttachmentLists()
             videoAttachments_.append(item);
         else
             audioAttachments_.append(item);
+
+        if (b.role == domain::InputRole::FirstFrame)
+            firstFrameAttachment_ = item;
+        else if (b.role == domain::InputRole::LastFrame)
+            lastFrameAttachment_ = item;
     }
+
+    // Strict grouped order in a single horizontal carousel: Images -> Video -> Audio.
+    allAttachments_.append(imageAttachments_);
+    allAttachments_.append(videoAttachments_);
+    allAttachments_.append(audioAttachments_);
 
     emit attachmentsChanged();
 }
@@ -1001,7 +1335,7 @@ void ComposerViewModel::recomputeValidation()
 
     QString reason;
     if (!canEdit()) {
-        reason = activeChatId_.isEmpty() ? tr("Выберите или создайте чат") : tr("Проект открыт только для чтения");
+        reason = activeProjectId_.isEmpty() ? tr("Выберите или создайте проект") : tr("Проект открыт только для чтения");
     } else if (hasConflict_) {
         reason = tr("Разрешите конфликт черновика перед отправкой");
     } else if (!missingModelError_.isEmpty()) {

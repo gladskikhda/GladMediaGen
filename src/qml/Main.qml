@@ -281,15 +281,19 @@ ApplicationWindow {
 
             handle: Item {
                 id: vHandle
-                implicitHeight: 6
+                implicitHeight: 8
+
+                HoverHandler {
+                    cursorShape: Qt.SplitVCursor
+                }
 
                 Rectangle {
                     anchors.centerIn: parent
-                    width: 36
-                    height: 2
-                    radius: 1
+                    width: 40
+                    height: 3
+                    radius: 1.5
                     color: (vHandle.SplitHandle.hovered || vHandle.SplitHandle.pressed)
-                           ? Theme.textMuted : "transparent"
+                           ? Theme.textMuted : Theme.divider
                 }
             }
 
@@ -307,9 +311,15 @@ ApplicationWindow {
 
             Rectangle {
                 id: composerPane
-                SplitView.preferredHeight: 240
-                SplitView.minimumHeight: 160
+                SplitView.preferredHeight: UiController.composerHeight
+                SplitView.minimumHeight: 120
+                SplitView.maximumHeight: Math.max(240, centerSplit.height * 0.65)
                 color: Theme.background
+
+                onHeightChanged: {
+                    if (!root._restoringGeometry && height >= 120)
+                        UiController.composerHeight = Math.round(height)
+                }
 
                 ComposerPanel {
                     id: composerPanel

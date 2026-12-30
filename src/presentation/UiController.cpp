@@ -39,6 +39,10 @@ void UiController::load()
         settings_->value(QStringLiteral("layout/rightPanelWidth"), kDefaultRightPanelWidth).toInt(),
         220,
         520);
+    composerHeight_ = std::clamp(
+        settings_->value(QStringLiteral("layout/composerHeight"), kDefaultComposerHeight).toInt(),
+        120,
+        520);
 
     const int w = settings_->value(QStringLiteral("window/width"), 0).toInt();
     const int h = settings_->value(QStringLiteral("window/height"), 0).toInt();
@@ -141,6 +145,17 @@ void UiController::setRightPanelWidth(int width)
     emit rightPanelWidthChanged();
 }
 
+void UiController::setComposerHeight(int height)
+{
+    const int clamped = std::clamp(height, 120, 520);
+    if (composerHeight_ == clamped)
+        return;
+    composerHeight_ = clamped;
+    settings_->setValue(QStringLiteral("layout/composerHeight"), clamped);
+    settings_->sync();
+    emit composerHeightChanged();
+}
+
 void UiController::saveWindowGeometry(int x, int y, int width, int height)
 {
     if (width <= 0 || height <= 0)
@@ -165,6 +180,7 @@ void UiController::resetLayout()
     setRightPanelVisible(true);
     setLeftPanelWidth(kDefaultLeftPanelWidth);
     setRightPanelWidth(kDefaultRightPanelWidth);
+    setComposerHeight(kDefaultComposerHeight);
 }
 
 void UiController::toggleDarkLight()

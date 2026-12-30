@@ -39,6 +39,10 @@ public:
     static QStringList findBrokenTags(const QString &prompt, const QSet<QString> &attachedTags);
     static QString removeTagReferences(const QString &prompt, const QString &tagToRemove);
     static QString replaceTagReferences(const QString &prompt, const QString &oldTag, const QString &newTag);
+    static QString rewriteTagsAfterRemoval(
+        const QString &prompt,
+        const QSet<QString> &removedTags,
+        const QMap<QString, QString> &oldToNewTag);
     static AutocompleteContext detectAutocomplete(const QString &prompt, int cursorPos);
     static DenseRewriteResult buildDenseTagCopy(const QString &prompt, const QList<domain::Binding> &bindings);
 };

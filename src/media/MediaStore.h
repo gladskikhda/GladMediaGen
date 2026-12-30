@@ -5,12 +5,14 @@
 #include <QString>
 #include <QtGlobal>
 #include <atomic>
+#include <functional>
 #include <memory>
 
 #include "domain/Ids.h"
 #include "domain/ports/IMediaStorePort.h"
 #include "media/FileReveal.h"
 #include "media/ThumbnailPool.h"
+#include "media/VideoThumbnailExtractor.h"
 #include "storage/AtomicJson.h"
 #include "storage/WorkspaceStore.h"
 
@@ -43,6 +45,13 @@ public:
         const domain::AssetId &assetId,
         int size,
         std::shared_ptr<std::atomic<bool>> cancelToken = nullptr);
+
+    QUrl cachedVideoThumbnail(const QString &sha256, int sizePx) const;
+    void requestVideoThumbnail(
+        const QString &absPath,
+        const QString &sha256,
+        int sizePx,
+        std::function<void(const QUrl &)> callback);
 
     domain::Status exportCopy(const domain::OutputId &outputId, const QString &targetPath) override;
 
@@ -84,6 +93,7 @@ private:
     storage::WorkspaceStore &workspace_;
     domain::IIdGenerator &ids_;
     ThumbnailPool thumbPool_;
+    VideoThumbnailExtractor videoThumbExtractor_;
     const storage::IWritePolicy *writePolicy_;
     SystemExternalFileOpener defaultOpener_;
     IExternalFileOpener *fileOpener_;

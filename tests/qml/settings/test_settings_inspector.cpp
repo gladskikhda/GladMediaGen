@@ -217,6 +217,8 @@ private slots:
     {
         const QString qmlRoot = QString::fromUtf8(QML_SOURCE_DIR);
         const QStringList files = {
+            QDir(qmlRoot).filePath(QStringLiteral("Common/AspectRatioComboBox.qml")),
+            QDir(qmlRoot).filePath(QStringLiteral("Common/SliderNumberField.qml")),
             QDir(qmlRoot).filePath(QStringLiteral("Inspector/InspectorPanel.qml")),
             QDir(qmlRoot).filePath(QStringLiteral("Settings/SettingsWindow.qml")),
             QDir(qmlRoot).filePath(QStringLiteral("Settings/ProvidersSection.qml")),

@@ -91,36 +91,123 @@ private slots:
 
         vm.setPrompt(QStringLiteral("Combine @image1 and @image10 with @video1 and @audio1"));
         QVERIFY(vm.canSubmit());
+        QCOMPARE(vm.allAttachments().size(), 12);
+        QCOMPARE(vm.allAttachments().first().toMap().value(QStringLiteral("kind")).toString(), QStringLiteral("image"));
+        QCOMPARE(vm.allAttachments().at(10).toMap().value(QStringLiteral("kind")).toString(), QStringLiteral("video"));
+        QCOMPARE(vm.allAttachments().last().toMap().value(QStringLiteral("kind")).toString(), QStringLiteral("audio"));
 
-        // Delete @image1 -> @image10 must remain untouched; broken tag blocks submit.
+        // Delete @image1 -> remaining images renumber densely to @image1..@image9 and prompt tags rewrite automatically.
         QVERIFY(vm.removeAttachment(QStringLiteral("@image1")));
         QCOMPARE(vm.imageAttachments().size(), 9);
+        QCOMPARE(vm.imageAttachments().first().toMap().value(QStringLiteral("tag")).toString(),
+                 QStringLiteral("@image1"));
         QCOMPARE(vm.imageAttachments().last().toMap().value(QStringLiteral("tag")).toString(),
-                 QStringLiteral("@image10"));
-        QCOMPARE(vm.brokenTags(), (QStringList{QStringLiteral("@image1")}));
-        QVERIFY(!vm.canSubmit());
+                 QStringLiteral("@image9"));
+        QVERIFY(vm.brokenTags().isEmpty());
+        QVERIFY(vm.prompt().contains(QStringLiteral("@image9")));
+        QVERIFY(!vm.prompt().contains(QStringLiteral("@image10")));
+        QVERIFY(vm.canSubmit());
 
-        // Next imported image must receive @image11 (monotonic counter).
+        // Next imported image receives dense @image10.
         vm.attachFiles({fixturePath(QStringLiteral("sample.png"))});
         QVERIFY(waitForImports(vm));
         QCOMPARE(vm.imageAttachments().last().toMap().value(QStringLiteral("tag")).toString(),
-                 QStringLiteral("@image11"));
+                 QStringLiteral("@image10"));
 
-        // Removing broken @image1 fixes validation without touching @image10.
-        vm.removeBrokenTagFromPrompt(QStringLiteral("@image1"));
-        QVERIFY(vm.brokenTags().isEmpty());
-        QVERIFY(vm.prompt().contains(QStringLiteral("@image10")));
-        QVERIFY(vm.canSubmit());
+        // Removing all images resets image counter back to @image1.
+        while (!vm.imageAttachments().isEmpty()) {
+            const QString tag = vm.imageAttachments().first().toMap().value(QStringLiteral("tag")).toString();
+            QVERIFY(vm.removeAttachment(tag));
+        }
+        vm.attachFiles({fixturePath(QStringLiteral("sample.png"))});
+        QVERIFY(waitForImports(vm));
+        QCOMPARE(vm.imageAttachments().first().toMap().value(QStringLiteral("tag")).toString(),
+                 QStringLiteral("@image1"));
 
         // Explicit First/Last frame role assignment stays unique.
+        vm.attachFiles({fixturePath(QStringLiteral("sample.png"))});
+        QVERIFY(waitForImports(vm));
+        QVERIFY(vm.setAttachmentRole(QStringLiteral("@image1"), QStringLiteral("first_frame")));
         QVERIFY(vm.setAttachmentRole(QStringLiteral("@image2"), QStringLiteral("first_frame")));
-        QVERIFY(vm.setAttachmentRole(QStringLiteral("@image3"), QStringLiteral("first_frame")));
         int firstCount = 0;
         for (const auto &v : vm.imageAttachments()) {
             if (v.toMap().value(QStringLiteral("role")).toString() == QLatin1String("first_frame"))
                 ++firstCount;
         }
         QCOMPARE(firstCount, 1);
+    }
+
+    void testPendingProjectComposerAutoCreatesChat()
+    {
+        testsupport::TempDirGuard tmp;
+        QVERIFY(tmp.isValid());
+        testsupport::FakeClock clock;
+        testsupport::DeterministicIdGenerator ids(QStringLiteral("lazy"));
+        storage::WorkspaceStore ws(tmp.filePath(QStringLiteral("app")), clock, ids);
+        storage::ChatStore cs(ws, clock);
+        media::MediaStore ms(ws, ids, tmp.filePath(QStringLiteral("thumbs")));
+        presentation::ComposerViewModel vm(ws, cs, ms, ids);
+
+        const auto proj = ws.createProject(tmp.filePath(QStringLiteral("Projects")), QStringLiteral("Lazy"));
+        QVERIFY(proj.ok());
+        int createdCount = 0;
+        vm.setEnsureChatCallback([&](const QString &pid) -> QString {
+            ++createdCount;
+            const auto c = ws.createChat(pid, QStringLiteral("Новый чат"));
+            return c.ok() ? c.value().id : QString();
+        });
+
+        vm.setActiveContext(proj.value().id, QString());
+        QVERIFY(vm.canEdit());
+        vm.setPrompt(QStringLiteral("First prompt"));
+        QVERIFY(vm.canSubmit());
+        QVERIFY(vm.requestSubmit());
+        QCOMPARE(createdCount, 1);
+        QVERIFY(!vm.activeChatId().isEmpty());
+        QCOMPARE(cs.loadDraft(vm.activeChatId()).value().prompt, QStringLiteral("First prompt"));
+    }
+
+    void testFramesModeSlotsPromoteAndSwap()
+    {
+        testsupport::TempDirGuard tmp;
+        QVERIFY(tmp.isValid());
+        testsupport::FakeClock clock;
+        testsupport::DeterministicIdGenerator ids(QStringLiteral("frm"));
+        storage::WorkspaceStore ws(tmp.filePath(QStringLiteral("app")), clock, ids);
+        storage::ChatStore cs(ws, clock);
+        media::MediaStore ms(ws, ids, tmp.filePath(QStringLiteral("thumbs")));
+        presentation::ComposerViewModel vm(ws, cs, ms, ids);
+
+        const auto p = ws.createProject(tmp.filePath(QStringLiteral("P")), QStringLiteral("Frames"));
+        const auto c = ws.createChat(p.value().id, QStringLiteral("C"));
+        vm.setActiveChat(c.value().id);
+
+        vm.attachFiles({
+            fixturePath(QStringLiteral("sample.png")),
+            fixturePath(QStringLiteral("sample.png")),
+            fixturePath(QStringLiteral("sample.png")),
+            fixturePath(QStringLiteral("sample.mp4")),
+        });
+        QVERIFY(waitForImports(vm, 10000));
+        QCOMPARE(vm.imageAttachments().size(), 3);
+        QCOMPARE(vm.videoAttachments().size(), 1);
+
+        // Switching to frames mode keeps only first 2 images as first/last frame and drops the rest.
+        vm.syncFramesMode(true);
+        QCOMPARE(vm.imageAttachments().size(), 2);
+        QCOMPARE(vm.videoAttachments().size(), 0);
+        QCOMPARE(vm.firstFrameAttachment().value(QStringLiteral("role")).toString(), QStringLiteral("first_frame"));
+        QCOMPARE(vm.lastFrameAttachment().value(QStringLiteral("role")).toString(), QStringLiteral("last_frame"));
+        const QString firstAssetBefore = vm.firstFrameAttachment().value(QStringLiteral("assetId")).toString();
+        const QString lastAssetBefore = vm.lastFrameAttachment().value(QStringLiteral("assetId")).toString();
+
+        QVERIFY(vm.swapFrameSlots());
+        QCOMPARE(vm.firstFrameAttachment().value(QStringLiteral("assetId")).toString(), lastAssetBefore);
+        QCOMPARE(vm.lastFrameAttachment().value(QStringLiteral("assetId")).toString(), firstAssetBefore);
+
+        QVERIFY(vm.clearFrameSlot(QStringLiteral("last_frame")));
+        QVERIFY(vm.lastFrameAttachment().isEmpty());
+        QCOMPARE(vm.imageAttachments().size(), 1);
     }
 
     void testAutosaveSwitchRestartAndConflictSafety()
@@ -282,6 +369,7 @@ private slots:
         const QString qmlRoot = QString::fromUtf8(QML_SOURCE_DIR);
         const QStringList files = {
             QDir(qmlRoot).filePath(QStringLiteral("Composer/AttachmentCard.qml")),
+            QDir(qmlRoot).filePath(QStringLiteral("Composer/FramesSlotsBar.qml")),
             QDir(qmlRoot).filePath(QStringLiteral("Composer/ComposerPanel.qml")),
         };
         static const QRegularExpression hexColorRe(QStringLiteral("#[0-9a-fA-F]{3,8}\\b"));

@@ -3,6 +3,7 @@
 #include <QAbstractListModel>
 #include <QList>
 #include <QString>
+#include <QUrl>
 #include <QVariantList>
 
 namespace gladmediagen::presentation {
@@ -18,8 +19,12 @@ public:
         QString prompt;
         QString providerId;
         QString modelId;
+        QString modelShortName;
         QString mode;
         QString paramsSummary;
+        QString aspectRatio;
+        QString resolution;
+        QString durationText;
         QVariantList attachments;
         QString state;
         QString stateLabel;
@@ -37,8 +42,12 @@ public:
         PromptRole,
         ProviderIdRole,
         ModelIdRole,
+        ModelShortNameRole,
         ModeRole,
         ParamsSummaryRole,
+        AspectRatioRole,
+        ResolutionRole,
+        DurationTextRole,
         AttachmentsRole,
         StateRole,
         StateLabelRole,
@@ -61,6 +70,7 @@ public:
     void prependOlderEntries(QList<EntryItem> chronologicalOlder);
     // Returns true if item was newly appended; false if updated in place.
     bool upsertEntry(const EntryItem &item);
+    bool updateOutputThumbnail(const QString &requestId, const QString &outputId, const QUrl &thumbUrl);
     int indexOfRequest(const QString &requestId) const;
     const QList<EntryItem> &items() const { return items_; }
 

@@ -19,7 +19,8 @@ MediaStore::MediaStore(
     qint64 maxIngestBytes)
     : workspace_(workspace)
     , ids_(ids)
-    , thumbPool_(std::move(cacheDir))
+    , thumbPool_(cacheDir)
+    , videoThumbExtractor_(cacheDir)
     , writePolicy_(writePolicy)
     , fileOpener_(fileOpener ? fileOpener : &defaultOpener_)
     , maxIngestBytes_(maxIngestBytes)
@@ -247,6 +248,20 @@ domain::Result<QUrl> MediaStore::thumbnail(const domain::AssetId &assetId, int s
     auto future = thumbnailAsync(assetId, size);
     future.waitForFinished();
     return future.result();
+}
+
+QUrl MediaStore::cachedVideoThumbnail(const QString &sha256, int sizePx) const
+{
+    return videoThumbExtractor_.cachedUrlIfExists(sha256, sizePx);
+}
+
+void MediaStore::requestVideoThumbnail(
+    const QString &absPath,
+    const QString &sha256,
+    int sizePx,
+    std::function<void(const QUrl &)> callback)
+{
+    videoThumbExtractor_.requestThumbnail(absPath, sha256, sizePx, std::move(callback));
 }
 
 domain::Status MediaStore::exportCopy(const domain::OutputId &outputId, const QString &targetPath)
