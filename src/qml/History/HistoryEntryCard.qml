@@ -272,13 +272,18 @@ Rectangle {
                         anchors.bottom: parent.bottom
                         width: Math.min(parent.width, 520)
                         fillMode: Image.PreserveAspectFit
+                        horizontalAlignment: Image.AlignLeft
+                        verticalAlignment: Image.AlignTop
                         source: outCol.modelData.fileUrl
                         sourceSize.width: 520
                         asynchronous: true
                     }
 
                     MouseArea {
-                        anchors.fill: imgPreview
+                        x: 0
+                        y: 0
+                        width: imgPreview.paintedWidth > 0 ? imgPreview.paintedWidth : imgPreview.width
+                        height: imgPreview.paintedHeight > 0 ? imgPreview.paintedHeight : imgPreview.height
                         cursorShape: Qt.PointingHandCursor
                         Accessible.role: Accessible.Button
                         Accessible.name: qsTr("Открыть изображение крупно")
