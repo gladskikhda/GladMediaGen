@@ -279,6 +279,26 @@ private slots:
             QVERIFY(winFile.open(QIODevice::ReadOnly));
             const QString winText = QString::fromUtf8(winFile.readAll());
             QVERIFY(!winText.contains(QStringLiteral("id: \"request\"")));
+            QVERIFY(winText.contains(QStringLiteral("Theme.subheadingSize")));
+
+            // Cohesion checks across Inspector and Settings sections:
+            QVERIFY(!provText.contains(QStringLiteral("subtle: true")));
+            QVERIFY(provText.contains(QStringLiteral("revealed:")));
+            QVERIFY(!modelsText.contains(QStringLiteral("subtle: true")));
+            QVERIFY(modelsText.contains(QStringLiteral("leftPadding: Theme.spacingMedium")));
+
+            QFile ifaceFile(QDir(qmlRoot).filePath(QStringLiteral("Settings/InterfaceSection.qml")));
+            QVERIFY(ifaceFile.open(QIODevice::ReadOnly));
+            const QString ifaceText = QString::fromUtf8(ifaceFile.readAll());
+            QVERIFY(ifaceText.contains(QStringLiteral("SegmentedControl")));
+            QVERIFY(!ifaceText.contains(QStringLiteral("subtle: true")));
+
+            QFile inspFile(QDir(qmlRoot).filePath(QStringLiteral("Inspector/InspectorPanel.qml")));
+            QVERIFY(inspFile.open(QIODevice::ReadOnly));
+            const QString inspText = QString::fromUtf8(inspFile.readAll());
+            QVERIFY(inspText.contains(QStringLiteral("Theme.panelMenuHeight")));
+            QVERIFY(!inspText.contains(QStringLiteral("root.width - Theme.spacingMedium * 2")));
+            QVERIFY(!inspText.contains(QStringLiteral("subtle: true")));
         }
 
         testsupport::TempDirGuard tmp;

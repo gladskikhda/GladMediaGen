@@ -11,12 +11,13 @@ import "../Common"
 Dialog {
     id: dialogRoot
 
+    parent: Overlay.overlay
     modal: true
     standardButtons: Dialog.NoButton
     closePolicy: Popup.CloseOnEscape
-    width: Math.min(420, Overlay.overlay ? Overlay.overlay.width - 40 : 420)
-    x: Overlay.overlay ? (Overlay.overlay.width - width) / 2 : 0
-    y: Overlay.overlay ? (Overlay.overlay.height - height) / 2 : 0
+    width: Math.min(420, parent ? parent.width - 40 : 420)
+    x: parent ? Math.round((parent.width - width) / 2) : 0
+    y: parent ? Math.round((parent.height - height) / 2) : 0
     padding: 0
 
     property string dialogTitle: ""
@@ -75,6 +76,9 @@ Dialog {
             Layout.fillWidth: true
             Layout.leftMargin: Theme.spacingLarge
             Layout.rightMargin: Theme.spacingLarge
+            implicitHeight: Theme.controlHeight
+            leftPadding: Theme.spacing
+            rightPadding: Theme.spacing
             placeholderText: dialogRoot.placeholderText
             font: Theme.body
             color: Theme.textPrimary

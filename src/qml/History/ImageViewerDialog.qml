@@ -94,13 +94,13 @@ Window {
         // Top toolbar
         Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: 40
+            Layout.preferredHeight: Theme.panelMenuHeight + Theme.spacingSmall
             color: Theme.panelHeaderBg
 
             RowLayout {
                 anchors.fill: parent
                 anchors.leftMargin: Theme.spacingMedium
-                anchors.rightMargin: Theme.spacingSmall
+                anchors.rightMargin: Theme.spacingMedium
                 spacing: Theme.spacingSmall
 
                 LLOLabel {
@@ -108,30 +108,37 @@ Window {
                     text: viewerRoot.titleText
                     font: Theme.bodySmall
                     color: Theme.textPrimary
+                    wrapMode: Text.NoWrap
                     elide: Text.ElideMiddle
                 }
 
                 LLOButton {
-                    subtle: true
+                    implicitWidth: Theme.controlHeight
+                    implicitHeight: Theme.controlHeight
                     text: "−"
                     activeFocusOnTab: true
                     Accessible.name: qsTr("Уменьшить масштаб")
                     onClicked: viewerRoot.adjustZoom(0.8)
                 }
                 LLOLabel {
+                    Layout.preferredWidth: 46
+                    horizontalAlignment: Text.AlignHCenter
                     text: Math.round(viewerRoot.zoom * 100) + "%"
                     font: Theme.caption
                     color: Theme.textSecondary
                 }
                 LLOButton {
-                    subtle: true
+                    implicitWidth: Theme.controlHeight
+                    implicitHeight: Theme.controlHeight
                     text: "+"
                     activeFocusOnTab: true
                     Accessible.name: qsTr("Увеличить масштаб")
                     onClicked: viewerRoot.adjustZoom(1.25)
                 }
                 LLOButton {
-                    subtle: true
+                    implicitHeight: Theme.controlHeight
+                    leftPadding: Theme.spacingMedium
+                    rightPadding: Theme.spacingMedium
                     text: qsTr("Вписать")
                     activeFocusOnTab: true
                     Accessible.name: qsTr("Вписать изображение в окно")
@@ -219,17 +226,21 @@ Window {
                 anchors.fill: parent
                 anchors.leftMargin: Theme.spacingMedium
                 anchors.rightMargin: Theme.spacingMedium
-                spacing: Theme.spacingSmall
+                spacing: Theme.spacing
 
                 LLOButton {
-                    subtle: true
+                    implicitHeight: Theme.controlHeight
+                    leftPadding: Theme.spacingMedium
+                    rightPadding: Theme.spacingMedium
                     text: qsTr("Показать в папке")
                     activeFocusOnTab: true
                     Accessible.name: text
                     onClicked: viewerRoot.revealRequested(viewerRoot.absPath)
                 }
                 LLOButton {
-                    subtle: true
+                    implicitHeight: Theme.controlHeight
+                    leftPadding: Theme.spacingMedium
+                    rightPadding: Theme.spacingMedium
                     text: qsTr("Сохранить как…")
                     activeFocusOnTab: true
                     Accessible.name: text
@@ -237,6 +248,10 @@ Window {
                 }
                 Item { Layout.fillWidth: true }
                 LLOButton {
+                    implicitHeight: Theme.controlHeight
+                    leftPadding: Theme.spacingLarge
+                    rightPadding: Theme.spacingLarge
+                    emphasis: true
                     text: qsTr("Закрыть")
                     activeFocusOnTab: true
                     Accessible.name: text

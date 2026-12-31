@@ -15,6 +15,8 @@ Item {
     signal createChatRequested()
 
     property bool _atBottom: true
+    property bool _stickToBottom: true
+    property bool _scrollingProgrammatically: false
     property bool _hasUnreadNew: false
     property string activeVideoKey: ""
     property string _pendingExportOutputId: ""
@@ -22,16 +24,28 @@ Item {
     property string _pendingRecoverOutputId: ""
 
     function updateAtBottom() {
-        const dist = historyList.contentHeight - (historyList.contentY + historyList.height)
-        panelRoot._atBottom = (historyList.count === 0) || (dist <= 48)
+        if (panelRoot._scrollingProgrammatically)
+            return
+        const maxY = historyList.originY + historyList.contentHeight + historyList.bottomMargin - historyList.height
+        const dist = maxY - historyList.contentY
+        panelRoot._atBottom = (historyList.count === 0) || historyList.atYEnd || (dist <= 48)
+        panelRoot._stickToBottom = panelRoot._atBottom
         if (panelRoot._atBottom)
             panelRoot._hasUnreadNew = false
     }
 
     function scrollToLatest() {
-        historyList.positionViewAtEnd()
+        panelRoot._scrollingProgrammatically = true
+        if (historyList.count > 0) {
+            historyList.positionViewAtIndex(historyList.count - 1, ListView.End)
+            const targetY = historyList.originY + historyList.contentHeight + historyList.bottomMargin - historyList.height
+            if (targetY > historyList.originY - historyList.topMargin)
+                historyList.contentY = targetY
+        }
         panelRoot._hasUnreadNew = false
         panelRoot._atBottom = true
+        panelRoot._stickToBottom = true
+        panelRoot._scrollingProgrammatically = false
     }
 
     Connections {
@@ -46,6 +60,7 @@ Item {
         }
         function onChatChanged() {
             panelRoot._hasUnreadNew = false
+            panelRoot._stickToBottom = true
             panelRoot.activeVideoKey = ""
             Qt.callLater(panelRoot.scrollToLatest)
         }
@@ -53,19 +68,43 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: Theme.spacingMedium
-        spacing: Theme.spacing
+        spacing: 0
 
-        LLOLabel {
-            text: qsTr("История чата")
-            font: Theme.captionUpper
-            color: Theme.textSecondary
-            Accessible.name: text
+        // Unified 36px section header strip aligned with left & right panels
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: Theme.panelMenuHeight
+            color: Theme.surface
+
+            LLOLabel {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: Theme.spacingMedium
+                anchors.rightMargin: Theme.spacingMedium
+                text: qsTr("История чата")
+                font: Theme.captionUpper
+                color: Theme.textSecondary
+                wrapMode: Text.NoWrap
+                elide: Text.ElideRight
+                Accessible.name: text
+            }
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: 1
+                color: Theme.divider
+            }
         }
 
         // Read-only project banner
         Rectangle {
             Layout.fillWidth: true
+            Layout.leftMargin: Theme.spacingMedium
+            Layout.rightMargin: Theme.spacingMedium
+            Layout.topMargin: Theme.spacing
             visible: Workspace.selectedProjectReadOnly
             color: Theme.warningBg
             radius: Theme.radius
@@ -86,6 +125,9 @@ Item {
         // Error strip (only actual errors, no routine info notices)
         Rectangle {
             Layout.fillWidth: true
+            Layout.leftMargin: Theme.spacingMedium
+            Layout.rightMargin: Theme.spacingMedium
+            Layout.topMargin: Theme.spacing
             visible: History.lastError.length > 0
             color: Theme.warningBg
             radius: Theme.radius
@@ -117,7 +159,7 @@ Item {
             }
         }
 
-        // Paginated history feed
+        // Paginated history feed (edge-to-edge viewport so cards clip cleanly at the divider)
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -127,24 +169,40 @@ Item {
                 id: historyList
                 anchors.fill: parent
                 clip: true
-                spacing: Theme.spacing
+                topMargin: Theme.spacingMedium
+                bottomMargin: Theme.spacingMedium
+                leftMargin: Theme.spacingMedium
+                rightMargin: Theme.spacingMedium
+                flickableDirection: Flickable.VerticalFlick
+                spacing: Theme.spacingMedium
                 model: History.entriesModel
                 boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar {}
+                ScrollBar.vertical: ScrollBar {
+                    width: 8
+                    policy: ScrollBar.AsNeeded
+                    background: Item {}
+                }
 
                 onContentYChanged: panelRoot.updateAtBottom()
-                onContentHeightChanged: panelRoot.updateAtBottom()
+                onContentHeightChanged: {
+                    if (panelRoot._stickToBottom && !historyList.moving && !historyList.dragging)
+                        Qt.callLater(panelRoot.scrollToLatest)
+                    else
+                        panelRoot.updateAtBottom()
+                }
 
                 header: Item {
-                    width: historyList.width
-                    height: History.hasMoreOlder ? loadOlderBtn.implicitHeight + Theme.spacing : 0
+                    width: Math.max(200, historyList.width - Theme.spacingMedium * 2)
+                    height: History.hasMoreOlder ? loadOlderBtn.implicitHeight + Theme.spacingMedium : 0
                     visible: History.hasMoreOlder
 
                     LLOButton {
                         id: loadOlderBtn
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.top: parent.top
-                        subtle: true
+                        implicitHeight: Theme.controlHeight
+                        leftPadding: Theme.spacingMedium
+                        rightPadding: Theme.spacingMedium
                         text: qsTr("Загрузить более старые записи")
                         activeFocusOnTab: true
                         Accessible.name: text
@@ -161,7 +219,7 @@ Item {
                 }
 
                 delegate: HistoryEntryCard {
-                    width: historyList.width - Theme.spacingSmall
+                    width: Math.max(200, historyList.width - Theme.spacingMedium * 2)
                     listContentY: historyList.contentY
                     listHeight: historyList.height
                     activeVideoKey: panelRoot.activeVideoKey
@@ -191,7 +249,10 @@ Item {
             LLOButton {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
-                anchors.bottomMargin: Theme.spacingSmall
+                anchors.bottomMargin: Theme.spacingMedium
+                implicitHeight: Theme.controlHeight
+                leftPadding: Theme.spacingMedium
+                rightPadding: Theme.spacingMedium
                 visible: historyList.count > 0 && (!panelRoot._atBottom || panelRoot._hasUnreadNew)
                 emphasis: panelRoot._hasUnreadNew
                 text: panelRoot._hasUnreadNew ? qsTr("Новый результат ↓") : qsTr("К последнему ↓")

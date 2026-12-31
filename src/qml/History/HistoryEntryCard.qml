@@ -258,34 +258,42 @@ Rectangle {
                     }
                 }
 
-                // Image output preview
-                Item {
+                // Image output preview (sized from natural aspect ratio without paintedHeight feedback loop)
+                Rectangle {
+                    id: imgFrame
                     visible: outCol.modelData.missing !== true && outCol.modelData.kind === "image"
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: Math.min(300, Math.max(120, imgPreview.paintedHeight))
-                    implicitHeight: 200
+                    readonly property real maxPreviewW: Math.max(160, Math.min(outCol.width, 480))
+                    readonly property real maxPreviewH: 270
+                    readonly property real naturalRatio: (imgPreview.implicitWidth > 0 && imgPreview.implicitHeight > 0)
+                                                         ? (imgPreview.implicitWidth / imgPreview.implicitHeight)
+                                                         : (16.0 / 9.0)
+                    readonly property int fittedWidth: Math.max(96, Math.round(Math.min(maxPreviewW, maxPreviewH * naturalRatio)))
+                    readonly property int fittedHeight: Math.max(72, Math.round(fittedWidth / naturalRatio))
+
+                    Layout.preferredWidth: fittedWidth
+                    Layout.preferredHeight: fittedHeight
+                    radius: Theme.dialogRadius
+                    color: Theme.surfaceSunken
+                    border.color: Theme.divider
+                    border.width: 1
+                    clip: true
 
                     Image {
                         id: imgPreview
-                        anchors.left: parent.left
-                        anchors.top: parent.top
-                        anchors.bottom: parent.bottom
-                        width: Math.min(parent.width, 520)
+                        anchors.fill: parent
+                        anchors.margins: 1
                         fillMode: Image.PreserveAspectFit
                         horizontalAlignment: Image.AlignLeft
                         verticalAlignment: Image.AlignTop
                         source: (outCol.modelData.missing !== true && outCol.modelData.kind === "image")
                                 ? outCol.modelData.fileUrl
                                 : ""
-                        sourceSize.width: 520
+                        sourceSize.width: 960
                         asynchronous: true
                     }
 
                     MouseArea {
-                        x: 0
-                        y: 0
-                        width: imgPreview.paintedWidth > 0 ? imgPreview.paintedWidth : imgPreview.width
-                        height: imgPreview.paintedHeight > 0 ? imgPreview.paintedHeight : imgPreview.height
+                        anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         Accessible.role: Accessible.Button
                         Accessible.name: qsTr("Открыть изображение крупно")
@@ -296,7 +304,7 @@ Rectangle {
                 // Inline video / audio lazy player (single-active & viewport stop)
                 VideoAudioPlayer {
                     Layout.fillWidth: true
-                    Layout.maximumWidth: 520
+                    Layout.maximumWidth: 480
                     visible: outCol.modelData.missing !== true
                              && (outCol.modelData.kind === "video" || outCol.modelData.kind === "audio")
                     fileUrl: outCol.modelData.fileUrl
@@ -434,7 +442,9 @@ Rectangle {
             }
 
             LLOButton {
-                subtle: true
+                implicitHeight: Theme.controlHeight
+                leftPadding: Theme.spacingMedium
+                rightPadding: Theme.spacingMedium
                 visible: cardRoot.isActive
                 text: qsTr("Остановить наблюдение")
                 activeFocusOnTab: true
@@ -442,7 +452,9 @@ Rectangle {
             }
 
             LLOButton {
-                subtle: true
+                implicitHeight: Theme.controlHeight
+                leftPadding: Theme.spacingMedium
+                rightPadding: Theme.spacingMedium
                 visible: cardRoot.isUnknown || cardRoot.isPaused
                 text: qsTr("Проверить статус")
                 activeFocusOnTab: true

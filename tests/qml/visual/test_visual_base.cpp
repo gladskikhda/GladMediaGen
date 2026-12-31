@@ -106,6 +106,22 @@ private slots:
         }
     }
 
+    void testMainWindowChromeAlignmentAndDialogOverlay()
+    {
+        const QString qmlRoot = QString::fromUtf8(QML_SOURCE_DIR);
+
+        QFile mainFile(QDir(qmlRoot).filePath(QStringLiteral("Main.qml")));
+        QVERIFY(mainFile.open(QIODevice::ReadOnly));
+        const QString mainText = QString::fromUtf8(mainFile.readAll());
+        QVERIFY(mainText.contains(QStringLiteral("parent: Overlay.overlay")));
+
+        QFile headerFile(QDir(qmlRoot).filePath(QStringLiteral("MainWindow/Header.qml")));
+        QVERIFY(headerFile.open(QIODevice::ReadOnly));
+        const QString headerText = QString::fromUtf8(headerFile.readAll());
+        QVERIFY(headerText.contains(QStringLiteral("leftPadding: Theme.spacingMedium")));
+        QVERIFY(headerText.contains(QStringLiteral("rightPadding: Theme.spacingMedium")));
+    }
+
     void testSmokeLaunchLightAndDarkThemes()
     {
         const QString appBin = QString::fromUtf8(APP_BINARY_PATH);

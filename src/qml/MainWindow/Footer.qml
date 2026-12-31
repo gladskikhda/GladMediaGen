@@ -37,6 +37,7 @@ Rectangle {
             text: footerRoot.chatPath
             font: Theme.caption
             color: Theme.textSecondary
+            wrapMode: Text.NoWrap
             elide: Text.ElideMiddle
             Accessible.name: text
         }

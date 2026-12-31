@@ -19,6 +19,14 @@ Item {
     property string editingKind: "image"
     property bool editingEnabled: false
 
+    onVisibleChanged: {
+        if (visible && Catalog.profiles.length > 0) {
+            const idx = (root.selectedIndex >= 0 && root.selectedIndex < Catalog.profiles.length)
+                        ? root.selectedIndex : 0
+            Qt.callLater(function() { root.selectProfile(idx) })
+        }
+    }
+
     function selectProfile(idx) {
         selectedIndex = idx
         formError = ""
@@ -40,7 +48,6 @@ Item {
         editingModelId = form.modelId
         editingKind = form.kind
         editingEnabled = false
-        // Serialize through C++ save check preview by building JSON template.
         if (kind === "video") {
             jsonEditor.text = '{\n  "schemaVersion": 1,\n  "revision": 1,\n  "enabled": false,\n  "provider": { "id": "demo", "origin": "https://demo.invalid", "auth": "none", "timeoutSec": 300 },\n  "model": {\n    "id": "demo/video",\n    "kind": "video",\n    "modes": [\n      {\n        "id": "reference",\n        "fields": [\n          { "key": "ratio", "label": "Соотношение сторон", "type": "enum", "options": ["1:1", "16:9"], "default": "16:9", "required": true },\n          { "key": "duration", "label": "Длительность (с)", "type": "int", "min": 2, "max": 8, "step": 2, "default": 4, "required": true },\n          { "key": "audio", "label": "Нативное аудио", "type": "bool", "default": false, "required": false }\n        ],\n        "inputs": [{ "kind": "image", "role": "reference", "min": 1, "max": 2, "maxBytes": 5000000 }]\n      }\n    ]\n  },\n  "protocol": {\n    "type": "async",\n    "submit": "/demo/video",\n    "body": { "model": "$model", "prompt": "$prompt", "ratio": "$fields.ratio", "seconds": "$fields.duration", "sound": "$fields.audio", "references": "$references" },\n    "codec": "typedDataUri",\n    "poll": "/demo/jobs/{id}",\n    "download": "/demo/jobs/{id}/file",\n    "idPath": "id",\n    "statusPath": "status",\n    "states": { "pending": ["waiting", "running"], "ready": ["done"], "failed": ["error"] },\n    "result": "binary"\n  }\n}'
         } else {
@@ -64,65 +71,47 @@ Item {
         }
     }
 
-    ColumnLayout {
+    RowLayout {
         anchors.fill: parent
-        spacing: Theme.spacing
+        spacing: Theme.spacingMedium
 
-        RowLayout {
-            Layout.fillWidth: true
+        // Left column: Catalog model list + aligned creation buttons
+        ColumnLayout {
+            Layout.preferredWidth: 210
+            Layout.minimumWidth: 180
+            Layout.maximumWidth: 245
+            Layout.fillWidth: false
+            Layout.fillHeight: true
             spacing: Theme.spacingSmall
 
-            LLOButton {
-                subtle: true
-                text: qsTr("+ Изображение")
-                activeFocusOnTab: true
-                Accessible.name: qsTr("Создать шаблон модели изображений")
-                onClicked: root.loadTemplate("image")
-            }
-            LLOButton {
-                subtle: true
-                text: qsTr("+ Видео")
-                activeFocusOnTab: true
-                Accessible.name: qsTr("Создать шаблон видеомодели")
-                onClicked: root.loadTemplate("video")
-            }
-            Item { Layout.fillWidth: true }
-            LLOButton {
-                subtle: true
-                enabled: root.selectedIndex >= 0 || Inspector.hasSelectedProfile
-                text: qsTr("Предпросмотр…")
-                ToolTip.visible: hovered
-                ToolTip.text: qsTr("Офлайн-предпросмотр HTTP-запроса без отправки в сеть")
-                activeFocusOnTab: true
-                Accessible.name: ToolTip.text
-                onClicked: requestPreviewDialog.open()
-            }
-            LLOButton {
-                subtle: true
-                text: qsTr("Импорт…")
-                activeFocusOnTab: true
-                Accessible.name: qsTr("Импортировать профиль JSON без секретов")
-                onClicked: importDialog.open()
-            }
-            LLOButton {
-                subtle: true
-                enabled: root.selectedIndex >= 0
-                text: qsTr("Экспорт…")
-                activeFocusOnTab: true
-                Accessible.name: qsTr("Экспортировать профиль JSON без секретов")
-                onClicked: exportDialog.open()
-            }
-        }
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.preferredHeight: Theme.controlHeight
+                spacing: Theme.spacingSmall
 
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            spacing: Theme.spacingMedium
+                LLOLabel {
+                    Layout.fillWidth: true
+                    text: qsTr("Каталог моделей")
+                    font: Theme.bodySmall
+                    color: Theme.textSecondary
+                    wrapMode: Text.NoWrap
+                    elide: Text.ElideRight
+                }
+
+                LLOButton {
+                    implicitHeight: Theme.controlHeight
+                    leftPadding: Theme.spacing
+                    rightPadding: Theme.spacing
+                    font: Theme.buttonSmall
+                    text: qsTr("Импорт…")
+                    activeFocusOnTab: true
+                    Accessible.name: qsTr("Импортировать профиль JSON без секретов")
+                    onClicked: importDialog.open()
+                }
+            }
 
             Rectangle {
-                Layout.preferredWidth: 220
-                Layout.minimumWidth: 185
-                Layout.maximumWidth: 250
+                Layout.fillWidth: true
                 Layout.fillHeight: true
                 color: Theme.surfaceAlt
                 border.color: Theme.border
@@ -144,7 +133,11 @@ Item {
                         required property int index
                         required property var modelData
                         width: modelList.width
-                        height: 44
+                        height: 46
+                        leftPadding: Theme.spacing
+                        rightPadding: Theme.spacing
+                        topPadding: 4
+                        bottomPadding: 4
                         highlighted: mRow.index === root.selectedIndex
                         onClicked: root.selectProfile(mRow.index)
                         background: Rectangle {
@@ -159,6 +152,7 @@ Item {
                                 text: mRow.modelData.modelId
                                 font: Theme.bodySmall
                                 color: mRow.modelData.enabled ? Theme.textPrimary : Theme.textMuted
+                                wrapMode: Text.NoWrap
                                 elide: Text.ElideRight
                             }
                             LLOLabel {
@@ -169,6 +163,7 @@ Item {
                                       .arg(mRow.modelData.enabled ? qsTr("вкл") : qsTr("выкл"))
                                 font: Theme.caption
                                 color: Theme.textMuted
+                                wrapMode: Text.NoWrap
                                 elide: Text.ElideRight
                             }
                         }
@@ -184,99 +179,186 @@ Item {
                 }
             }
 
-            ColumnLayout {
+            RowLayout {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
+                spacing: Theme.spacingSmall
+
+                LLOButton {
+                    Layout.fillWidth: true
+                    implicitHeight: Theme.controlHeight
+                    leftPadding: Theme.spacingSmall
+                    rightPadding: Theme.spacingSmall
+                    font: Theme.buttonSmall
+                    text: qsTr("+ Изображение")
+                    activeFocusOnTab: true
+                    Accessible.name: qsTr("Создать шаблон модели изображений")
+                    onClicked: root.loadTemplate("image")
+                }
+
+                LLOButton {
+                    Layout.fillWidth: true
+                    implicitHeight: Theme.controlHeight
+                    leftPadding: Theme.spacingSmall
+                    rightPadding: Theme.spacingSmall
+                    font: Theme.buttonSmall
+                    text: qsTr("+ Видео")
+                    activeFocusOnTab: true
+                    Accessible.name: qsTr("Создать шаблон видеомодели")
+                    onClicked: root.loadTemplate("video")
+                }
+            }
+        }
+
+        // Right column: JSON profile editor + aligned top/bottom action bars
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            spacing: Theme.spacingSmall
+
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.preferredHeight: Theme.controlHeight
                 spacing: Theme.spacingSmall
 
                 LLOLabel {
-                    text: qsTr("Декларативный профиль модели (JSON v1, без ключей)")
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 40
+                    text: qsTr("Профиль модели (JSON v1)")
                     font: Theme.bodySmall
                     color: Theme.textSecondary
+                    wrapMode: Text.NoWrap
+                    elide: Text.ElideRight
                 }
 
-                ScrollView {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
+                LLOButton {
+                    implicitHeight: Theme.controlHeight
+                    leftPadding: Theme.spacing
+                    rightPadding: Theme.spacing
+                    font: Theme.buttonSmall
+                    enabled: root.selectedIndex >= 0 || Inspector.hasSelectedProfile
+                    text: qsTr("Предпросмотр…")
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Офлайн-предпросмотр HTTP-запроса без отправки в сеть")
+                    activeFocusOnTab: true
+                    Accessible.name: ToolTip.text
+                    onClicked: requestPreviewDialog.open()
+                }
 
-                    TextArea {
-                        id: jsonEditor
-                        font: Theme.monoSmall
-                        color: Theme.textPrimary
-                        wrapMode: TextArea.NoWrap
-                        activeFocusOnTab: true
-                        Accessible.name: qsTr("Редактор JSON профиля модели")
-                        placeholderText: qsTr("Выберите профиль слева или нажмите «+ Изображение» / «+ Видео»")
-                        background: Rectangle {
-                            radius: Theme.controlRadius
-                            color: Theme.surfaceAlt
-                            border.color: jsonEditor.activeFocus ? Theme.cardAccent : Theme.border
-                            border.width: 1
-                        }
+                LLOButton {
+                    implicitHeight: Theme.controlHeight
+                    leftPadding: Theme.spacing
+                    rightPadding: Theme.spacing
+                    font: Theme.buttonSmall
+                    enabled: root.selectedIndex >= 0
+                    text: qsTr("Экспорт…")
+                    activeFocusOnTab: true
+                    Accessible.name: qsTr("Экспортировать профиль JSON без секретов")
+                    onClicked: exportDialog.open()
+                }
+            }
+
+            ScrollView {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+
+                TextArea {
+                    id: jsonEditor
+                    leftPadding: Theme.spacingMedium
+                    rightPadding: Theme.spacingMedium
+                    topPadding: Theme.spacing
+                    bottomPadding: Theme.spacing
+                    selectByMouse: true
+                    font: Theme.monoSmall
+                    color: Theme.textPrimary
+                    placeholderTextColor: Theme.textMuted
+                    wrapMode: TextArea.NoWrap
+                    activeFocusOnTab: true
+                    Accessible.name: qsTr("Редактор JSON профиля модели")
+                    placeholderText: qsTr("Выберите профиль слева или нажмите «+ Изображение» / «+ Видео»")
+                    background: Rectangle {
+                        radius: Theme.dialogRadius
+                        color: Theme.surfaceAlt
+                        border.color: jsonEditor.activeFocus ? Theme.cardAccent : Theme.border
+                        border.width: 1
+                    }
+                }
+            }
+
+            LLOLabel {
+                Layout.fillWidth: true
+                visible: root.formError.length > 0
+                text: root.formError
+                font: Theme.caption
+                color: Theme.error
+                wrapMode: Text.WordWrap
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Theme.spacingSmall
+
+                LLOButton {
+                    implicitHeight: Theme.controlHeight
+                    leftPadding: Theme.spacingMedium
+                    rightPadding: Theme.spacingMedium
+                    font: Theme.buttonSmall
+                    emphasis: true
+                    text: qsTr("Сохранить ревизию")
+                    activeFocusOnTab: true
+                    Accessible.name: qsTr("Валидировать и сохранить новую ревизию профиля")
+                    onClicked: root.saveJson()
+                }
+
+                LLOButton {
+                    implicitHeight: Theme.controlHeight
+                    leftPadding: Theme.spacing
+                    rightPadding: Theme.spacing
+                    font: Theme.buttonSmall
+                    enabled: root.selectedIndex >= 0
+                    text: root.selectedIndex >= 0 && root.selectedIndex < Catalog.profiles.length && Catalog.profiles[root.selectedIndex].enabled
+                          ? qsTr("Отключить") : qsTr("Включить")
+                    activeFocusOnTab: true
+                    onClicked: {
+                        const p = Catalog.profiles[root.selectedIndex]
+                        Catalog.setProfileEnabled(p.providerId, p.modelId, !p.enabled)
+                        root.selectProfile(root.selectedIndex)
                     }
                 }
 
-                LLOLabel {
-                    Layout.fillWidth: true
-                    visible: root.formError.length > 0
-                    text: root.formError
-                    font: Theme.caption
-                    color: Theme.error
-                    wrapMode: Text.WordWrap
+                LLOButton {
+                    implicitHeight: Theme.controlHeight
+                    leftPadding: Theme.spacing
+                    rightPadding: Theme.spacing
+                    font: Theme.buttonSmall
+                    enabled: root.selectedIndex >= 0
+                    text: qsTr("Копия")
+                    activeFocusOnTab: true
+                    onClicked: {
+                        const p = Catalog.profiles[root.selectedIndex]
+                        const res = Catalog.duplicateProfile(p.providerId, p.modelId, p.modelId + "-copy")
+                        if (!res.ok)
+                            root.formError = res.error
+                    }
                 }
 
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: Theme.spacingSmall
+                Item { Layout.fillWidth: true }
 
-                    LLOButton {
-                        emphasis: true
-                        text: qsTr("Сохранить ревизию")
-                        activeFocusOnTab: true
-                        Accessible.name: qsTr("Валидировать и сохранить новую ревизию профиля")
-                        onClicked: root.saveJson()
-                    }
-
-                    LLOButton {
-                        subtle: true
-                        enabled: root.selectedIndex >= 0
-                        text: root.selectedIndex >= 0 && root.selectedIndex < Catalog.profiles.length && Catalog.profiles[root.selectedIndex].enabled
-                              ? qsTr("Отключить") : qsTr("Включить")
-                        activeFocusOnTab: true
-                        onClicked: {
-                            const p = Catalog.profiles[root.selectedIndex]
-                            Catalog.setProfileEnabled(p.providerId, p.modelId, !p.enabled)
-                            root.selectProfile(root.selectedIndex)
-                        }
-                    }
-
-                    LLOButton {
-                        subtle: true
-                        enabled: root.selectedIndex >= 0
-                        text: qsTr("Копия")
-                        activeFocusOnTab: true
-                        onClicked: {
-                            const p = Catalog.profiles[root.selectedIndex]
-                            const res = Catalog.duplicateProfile(p.providerId, p.modelId, p.modelId + "-copy")
-                            if (!res.ok)
-                                root.formError = res.error
-                        }
-                    }
-
-                    LLOButton {
-                        subtle: true
-                        enabled: root.selectedIndex >= 0
-                        text: qsTr("Удалить")
-                        activeFocusOnTab: true
-                        onClicked: {
-                            const p = Catalog.profiles[root.selectedIndex]
-                            const res = Catalog.deleteProfile(p.providerId, p.modelId)
-                            if (!res.ok)
-                                root.formError = res.error
-                            else {
-                                root.selectedIndex = -1
-                                jsonEditor.text = ""
-                            }
+                LLOButton {
+                    implicitHeight: Theme.controlHeight
+                    leftPadding: Theme.spacing
+                    rightPadding: Theme.spacing
+                    font: Theme.buttonSmall
+                    enabled: root.selectedIndex >= 0
+                    text: qsTr("Удалить")
+                    activeFocusOnTab: true
+                    onClicked: {
+                        const p = Catalog.profiles[root.selectedIndex]
+                        const res = Catalog.deleteProfile(p.providerId, p.modelId)
+                        if (!res.ok)
+                            root.formError = res.error
+                        else {
+                            root.selectedIndex = -1
+                            jsonEditor.text = ""
                         }
                     }
                 }
@@ -292,9 +374,9 @@ Item {
         standardButtons: Dialog.NoButton
         closePolicy: Popup.CloseOnEscape
         width: Math.min(640, parent ? parent.width - 48 : 640)
-        height: Math.min(460, parent ? parent.height - 48 : 460)
-        x: parent ? (parent.width - width) / 2 : 0
-        y: parent ? (parent.height - height) / 2 : 0
+        height: Math.min(480, parent ? parent.height - 48 : 480)
+        x: parent ? Math.round((parent.width - width) / 2) : 0
+        y: parent ? Math.round((parent.height - height) / 2) : 0
         padding: 0
 
         onOpened: previewSection.generatePreview()
@@ -340,6 +422,9 @@ Item {
                 Item { Layout.fillWidth: true }
                 LLOButton {
                     id: previewCloseBtn
+                    implicitHeight: Theme.controlHeight
+                    leftPadding: Theme.spacingLarge
+                    rightPadding: Theme.spacingLarge
                     text: qsTr("Закрыть")
                     activeFocusOnTab: true
                     Accessible.name: qsTr("Закрыть окно предпросмотра")

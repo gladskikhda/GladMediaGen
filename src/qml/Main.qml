@@ -60,13 +60,14 @@ ApplicationWindow {
 
     Dialog {
         id: closeActiveJobsDialog
+        parent: Overlay.overlay
         title: qsTr("Выполняются активные задачи")
         modal: true
         standardButtons: Dialog.NoButton
         closePolicy: Popup.CloseOnEscape
-        width: Math.min(460, Overlay.overlay ? Overlay.overlay.width - 40 : 460)
-        x: Overlay.overlay ? (Overlay.overlay.width - width) / 2 : 0
-        y: Overlay.overlay ? (Overlay.overlay.height - height) / 2 : 0
+        width: Math.min(460, parent ? parent.width - 40 : 460)
+        x: parent ? Math.round((parent.width - width) / 2) : 0
+        y: parent ? Math.round((parent.height - height) / 2) : 0
         padding: 0
 
         onOpened: returnToWorkBtn.forceActiveFocus()
@@ -232,7 +233,7 @@ ApplicationWindow {
 
     header: Header {
         contextLabel: Workspace.contextBreadcrumb
-                      + (Studio.demoMode ? "  ·  " + Studio.demoBadgeText : "")
+        demoBadge: Studio.demoMode ? Studio.demoBadgeText : ""
         onOpenSettingsRequested: settingsWindow.showAndRaise()
     }
 
@@ -279,21 +280,31 @@ ApplicationWindow {
             SplitView.minimumWidth: 320
             orientation: Qt.Vertical
 
-            handle: Item {
+            handle: Rectangle {
                 id: vHandle
-                implicitHeight: 8
+                implicitHeight: 9
+                color: Theme.background
 
                 HoverHandler {
                     cursorShape: Qt.SplitVCursor
                 }
 
                 Rectangle {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    height: 1
+                    color: Theme.divider
+                }
+
+                Rectangle {
                     anchors.centerIn: parent
-                    width: 40
+                    anchors.verticalCenterOffset: 1
+                    width: 36
                     height: 3
                     radius: 1.5
                     color: (vHandle.SplitHandle.hovered || vHandle.SplitHandle.pressed)
-                           ? Theme.textMuted : Theme.divider
+                           ? Theme.textMuted : Theme.border
                 }
             }
 

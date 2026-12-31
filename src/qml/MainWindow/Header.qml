@@ -12,10 +12,11 @@ ToolBar {
     id: headerRoot
 
     property string contextLabel: qsTr("Проект / Чат")
+    property string demoBadge: ""
     signal openSettingsRequested()
 
-    leftPadding: Theme.spacing
-    rightPadding: Theme.spacing
+    leftPadding: Theme.spacingMedium
+    rightPadding: Theme.spacingMedium
     topPadding: Theme.spacingSmall
     bottomPadding: Theme.spacingSmall
     implicitHeight: Theme.panelMenuHeight + Theme.spacingSmall
@@ -46,22 +47,41 @@ ToolBar {
             onClicked: UiController.leftPanelVisible = !UiController.leftPanelVisible
         }
 
+        Rectangle {
+            Layout.preferredWidth: 1
+            Layout.preferredHeight: 16
+            Layout.leftMargin: Theme.spacingTiny
+            Layout.rightMargin: Theme.spacingTiny
+            color: Theme.divider
+        }
+
         LLOLabel {
             Layout.fillWidth: true
             text: headerRoot.contextLabel
             font: Theme.body
             color: Theme.textPrimary
+            wrapMode: Text.NoWrap
             elide: Text.ElideRight
             Accessible.name: text
         }
 
-        IconToolButton {
-            iconName: Theme.dark ? "sun" : "moon"
-            ToolTip.visible: hovered
-            ToolTip.text: Theme.dark ? qsTr("Светлая тема") : qsTr("Тёмная тема")
-            activeFocusOnTab: true
-            Accessible.name: ToolTip.text
-            onClicked: UiController.toggleDarkLight()
+        Rectangle {
+            visible: headerRoot.demoBadge.length > 0
+            radius: Theme.controlRadius
+            color: Theme.surfaceSunken
+            border.color: Theme.divider
+            border.width: 1
+            implicitHeight: demoBadgeLabel.implicitHeight + 4
+            implicitWidth: demoBadgeLabel.implicitWidth + 10
+
+            LLOLabel {
+                id: demoBadgeLabel
+                anchors.centerIn: parent
+                text: headerRoot.demoBadge
+                font: Theme.captionUpper
+                color: Theme.textSecondary
+                Accessible.name: text
+            }
         }
 
         IconToolButton {
@@ -73,6 +93,23 @@ ToolBar {
             checkable: true
             Accessible.name: ToolTip.text
             onClicked: UiController.rightPanelVisible = !UiController.rightPanelVisible
+        }
+
+        Rectangle {
+            Layout.preferredWidth: 1
+            Layout.preferredHeight: 16
+            Layout.leftMargin: Theme.spacingTiny
+            Layout.rightMargin: Theme.spacingTiny
+            color: Theme.divider
+        }
+
+        IconToolButton {
+            iconName: Theme.dark ? "sun" : "moon"
+            ToolTip.visible: hovered
+            ToolTip.text: Theme.dark ? qsTr("Светлая тема") : qsTr("Тёмная тема")
+            activeFocusOnTab: true
+            Accessible.name: ToolTip.text
+            onClicked: UiController.toggleDarkLight()
         }
 
         IconToolButton {

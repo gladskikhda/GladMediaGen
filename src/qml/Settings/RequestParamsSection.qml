@@ -72,6 +72,7 @@ Item {
         }
 
         LLOLabel {
+            Layout.fillWidth: true
             text: root.hasEffectiveTarget
                   ? (root.effectiveMode.length > 0
                      ? qsTr("Активная модель: %1 / %2 (%3)")
@@ -84,6 +85,8 @@ Item {
                   : qsTr("Активная модель не выбрана")
             font: Theme.caption
             color: Theme.textMuted
+            wrapMode: Text.NoWrap
+            elide: Text.ElideRight
         }
 
         RowLayout {
@@ -93,6 +96,12 @@ Item {
             TextField {
                 id: samplePromptField
                 Layout.fillWidth: true
+                implicitHeight: Theme.controlHeight
+                leftPadding: Theme.spacing
+                rightPadding: Theme.spacing
+                font: Theme.body
+                color: Theme.textPrimary
+                placeholderTextColor: Theme.textMuted
                 placeholderText: qsTr("Тестовый промпт для предпросмотра")
                 text: qsTr("Пример запроса")
                 activeFocusOnTab: true
@@ -106,6 +115,9 @@ Item {
             }
 
             LLOButton {
+                implicitHeight: Theme.controlHeight
+                leftPadding: Theme.spacingMedium
+                rightPadding: Theme.spacingMedium
                 emphasis: true
                 text: qsTr("Построить предпросмотр")
                 activeFocusOnTab: true
@@ -129,13 +141,18 @@ Item {
 
             TextArea {
                 readOnly: true
+                selectByMouse: true
+                leftPadding: Theme.spacingMedium
+                rightPadding: Theme.spacingMedium
+                topPadding: Theme.spacing
+                bottomPadding: Theme.spacing
                 text: root.previewText
                 font: Theme.monoSmall
                 color: Theme.textPrimary
                 wrapMode: TextArea.Wrap
                 Accessible.name: qsTr("Предпросмотр HTTP запроса без секретов")
                 background: Rectangle {
-                    radius: Theme.controlRadius
+                    radius: Theme.dialogRadius
                     color: Theme.surfaceSunken
                     border.color: Theme.divider
                     border.width: 1

@@ -387,6 +387,26 @@ private slots:
             QVERIFY2(!directFsRe.match(text).hasMatch(), qPrintable(path));
         }
 
+        // Cohesion checks: unified panel header strip, framed action buttons, and Overlay-centered dialogs.
+        {
+            QFile panelFile(QDir(qmlRoot).filePath(QStringLiteral("Workspace/WorkspacePanel.qml")));
+            QVERIFY(panelFile.open(QIODevice::ReadOnly));
+            const QString panelText = QString::fromUtf8(panelFile.readAll());
+            QVERIFY(panelText.contains(QStringLiteral("Theme.panelMenuHeight")));
+            QVERIFY(!panelText.contains(QStringLiteral("subtle: true")));
+            QVERIFY(!panelText.contains(QStringLiteral("Theme.spacingLarge + Theme.spacingSmall")));
+
+            for (const QString &dlgName : {
+                     QStringLiteral("Workspace/CreateProjectDialog.qml"),
+                     QStringLiteral("Workspace/NamePromptDialog.qml"),
+                     QStringLiteral("Workspace/TrashConfirmDialog.qml")}) {
+                QFile dlgFile(QDir(qmlRoot).filePath(dlgName));
+                QVERIFY(dlgFile.open(QIODevice::ReadOnly));
+                const QString dlgText = QString::fromUtf8(dlgFile.readAll());
+                QVERIFY2(dlgText.contains(QStringLiteral("parent: Overlay.overlay")), qPrintable(dlgName));
+            }
+        }
+
         testsupport::TempDirGuard tmp;
         QVERIFY(tmp.isValid());
         const QString appBin = QString::fromUtf8(APP_BINARY_PATH);

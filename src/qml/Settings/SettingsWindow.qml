@@ -12,10 +12,10 @@ Window {
     id: settingsWin
 
     title: qsTr("Настройки — GladMediaGen")
-    width: 860
-    height: 620
-    minimumWidth: 720
-    minimumHeight: 500
+    width: 880
+    height: 640
+    minimumWidth: 740
+    minimumHeight: 520
     color: Theme.surface
     visible: false
 
@@ -31,6 +31,12 @@ Window {
         requestActivate()
     }
 
+    Shortcut {
+        sequences: [StandardKey.Cancel]
+        enabled: settingsWin.visible
+        onActivated: settingsWin.close()
+    }
+
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
@@ -41,13 +47,13 @@ Window {
             spacing: 0
 
             SettingsSurface {
-                Layout.preferredWidth: 210
+                Layout.preferredWidth: 192
                 Layout.fillHeight: true
 
                 SettingsSectionNav {
                     id: sectionNav
                     anchors.fill: parent
-                    anchors.margins: Theme.spacing
+                    anchors.margins: Theme.spacingMedium
                     sections: settingsWin.sectionList
                 }
             }
@@ -62,12 +68,27 @@ Window {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.margins: Theme.spacingLarge
-                spacing: Theme.spacing
+                spacing: Theme.spacingMedium
 
-                LLOLabel {
-                    text: sectionNav.currentSectionTitle
-                    font.pixelSize: Theme.headingSize3
-                    color: Theme.textPrimary
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: Theme.spacing
+
+                    LLOLabel {
+                        Layout.fillWidth: true
+                        text: sectionNav.currentSectionTitle
+                        font.pixelSize: Theme.subheadingSize
+                        font.bold: true
+                        color: Theme.textPrimary
+                        wrapMode: Text.NoWrap
+                        elide: Text.ElideRight
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 1
+                        color: Theme.divider
+                    }
                 }
 
                 // Catalog status strip
@@ -121,6 +142,9 @@ Window {
             Item { Layout.fillWidth: true }
 
             LLOButton {
+                implicitHeight: Theme.controlHeight
+                leftPadding: Theme.spacingLarge
+                rightPadding: Theme.spacingLarge
                 text: qsTr("Закрыть")
                 activeFocusOnTab: true
                 Accessible.name: qsTr("Закрыть окно настроек")

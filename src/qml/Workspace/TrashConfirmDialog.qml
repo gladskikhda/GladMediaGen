@@ -11,13 +11,14 @@ import "../Common"
 Dialog {
     id: dialogRoot
 
+    parent: Overlay.overlay
     title: targetIsProject ? qsTr("Удалить проект с диска?") : qsTr("Удалить чат с диска?")
     modal: true
     standardButtons: Dialog.NoButton
     closePolicy: Popup.CloseOnEscape
-    width: Math.min(500, Overlay.overlay ? Overlay.overlay.width - 40 : 500)
-    x: Overlay.overlay ? (Overlay.overlay.width - width) / 2 : 0
-    y: Overlay.overlay ? (Overlay.overlay.height - height) / 2 : 0
+    width: Math.min(500, parent ? parent.width - 40 : 500)
+    x: parent ? Math.round((parent.width - width) / 2) : 0
+    y: parent ? Math.round((parent.height - height) / 2) : 0
     padding: 0
 
     property string targetId: ""

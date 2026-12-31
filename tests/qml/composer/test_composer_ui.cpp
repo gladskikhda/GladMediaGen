@@ -440,6 +440,15 @@ private slots:
             QVERIFY2(!directFsRe.match(text).hasMatch(), qPrintable(path));
         }
 
+        // Cohesion checks: framed action buttons (no naked subtle buttons) and muted placeholder color.
+        {
+            QFile compFile(QDir(qmlRoot).filePath(QStringLiteral("Composer/ComposerPanel.qml")));
+            QVERIFY(compFile.open(QIODevice::ReadOnly));
+            const QString compText = QString::fromUtf8(compFile.readAll());
+            QVERIFY(!compText.contains(QStringLiteral("subtle: true")));
+            QVERIFY(compText.contains(QStringLiteral("placeholderTextColor: Theme.textMuted")));
+        }
+
         testsupport::TempDirGuard tmp;
         QVERIFY(tmp.isValid());
         const QString appBin = QString::fromUtf8(APP_BINARY_PATH);

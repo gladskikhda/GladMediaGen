@@ -377,6 +377,19 @@ private slots:
         QVERIFY(cardFile.open(QIODevice::ReadOnly));
         const QString cardText = QString::fromUtf8(cardFile.readAll());
         QVERIFY(cardText.contains(QStringLiteral("outCol.modelData.kind === \"image\"")));
+        QVERIFY(!cardText.contains(QStringLiteral("Math.max(120, imgPreview.paintedHeight)")));
+        QVERIFY(!cardText.contains(QStringLiteral("subtle: true")));
+
+        QFile panelFile(QDir(qmlRoot).filePath(QStringLiteral("History/HistoryPanel.qml")));
+        QVERIFY(panelFile.open(QIODevice::ReadOnly));
+        const QString panelText = QString::fromUtf8(panelFile.readAll());
+        QVERIFY(panelText.contains(QStringLiteral("Theme.panelMenuHeight")));
+        QVERIFY(panelText.contains(QStringLiteral("bottomMargin: Theme.spacingMedium")));
+        QVERIFY(!panelText.contains(QStringLiteral("historyList.width - Theme.spacingSmall")));
+        QVERIFY(!panelText.contains(QStringLiteral("subtle: true")));
+
+        QVERIFY(!viewerText.contains(QStringLiteral("subtle: true")));
+        QVERIFY(!playerText.contains(QStringLiteral("subtle: true")));
 
         testsupport::TempDirGuard tmp;
         QVERIFY(tmp.isValid());

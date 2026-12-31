@@ -140,7 +140,9 @@ Item {
                     }
 
                     LLOButton {
-                        subtle: true
+                        implicitHeight: Theme.controlHeight
+                        leftPadding: Theme.spacing
+                        rightPadding: Theme.spacing
                         text: qsTr("Загрузить с диска")
                         activeFocusOnTab: true
                         Accessible.name: text
@@ -303,11 +305,14 @@ Item {
                         text: qsTr("Копирование: %1").arg(pendingRow.modelData.fileName)
                         font: Theme.caption
                         color: Theme.textSecondary
+                        wrapMode: Text.NoWrap
                         elide: Text.ElideMiddle
                     }
 
                     LLOButton {
-                        subtle: true
+                        implicitHeight: Theme.controlHeight
+                        leftPadding: Theme.spacing
+                        rightPadding: Theme.spacing
                         text: qsTr("Отмена")
                         activeFocusOnTab: true
                         Accessible.name: qsTr("Отменить импорт %1").arg(pendingRow.modelData.fileName)
@@ -404,6 +409,8 @@ Item {
                     TextArea {
                         id: promptEditor
                         placeholderText: qsTr("Введите запрос… Используйте @image1, @video1, @audio1 (Ctrl+Enter — отправить)")
+                        placeholderTextColor: Theme.textMuted
+                        selectByMouse: true
                         wrapMode: TextArea.Wrap
                         activeFocusOnTab: true
                         color: Theme.textPrimary
@@ -584,13 +591,21 @@ Item {
                 }
             }
 
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 1
+                color: Theme.divider
+            }
+
             // Bottom inline toolbar
             RowLayout {
                 Layout.fillWidth: true
-                spacing: Theme.spacing
+                spacing: Theme.spacingSmall
 
                 LLOButton {
-                    subtle: true
+                    implicitHeight: Theme.controlHeight
+                    leftPadding: Theme.spacingMedium
+                    rightPadding: Theme.spacingMedium
                     text: qsTr("Прикрепить…")
                     activeFocusOnTab: true
                     Accessible.name: qsTr("Прикрепить файлы")
@@ -598,7 +613,9 @@ Item {
                 }
 
                 LLOButton {
-                    subtle: true
+                    implicitHeight: Theme.controlHeight
+                    leftPadding: Theme.spacingMedium
+                    rightPadding: Theme.spacingMedium
                     text: qsTr("Очистить")
                     enabled: Composer.canEdit
                              && (promptEditor.text.length > 0
@@ -616,6 +633,7 @@ Item {
 
                 LLOLabel {
                     Layout.fillWidth: true
+                    Layout.leftMargin: Theme.spacingTiny
                     visible: !Composer.canSubmit
                              && (Composer.hasConflict
                                  || Composer.brokenTags.length > 0
@@ -624,6 +642,7 @@ Item {
                     text: Composer.submitBlockReason
                     font: Theme.caption
                     color: Theme.textMuted
+                    wrapMode: Text.NoWrap
                     elide: Text.ElideRight
                 }
 
@@ -637,6 +656,9 @@ Item {
                 }
 
                 LLOButton {
+                    implicitHeight: Theme.controlHeight
+                    leftPadding: Theme.spacingLarge
+                    rightPadding: Theme.spacingLarge
                     text: qsTr("Генерировать")
                     emphasis: true
                     enabled: Composer.canSubmit

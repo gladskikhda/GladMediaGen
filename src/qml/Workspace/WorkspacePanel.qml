@@ -185,46 +185,65 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: Theme.spacing
-        spacing: Theme.spacingSmall
+        spacing: 0
 
-        // Header row
-        RowLayout {
+        // Unified 36px section header strip
+        Rectangle {
             Layout.fillWidth: true
-            spacing: Theme.spacingTiny
+            Layout.preferredHeight: Theme.panelMenuHeight
+            color: Theme.surface
 
-            LLOLabel {
-                Layout.fillWidth: true
-                text: qsTr("Проекты")
-                font: Theme.captionUpper
-                color: Theme.textSecondary
-                Accessible.name: text
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: Theme.spacingMedium
+                anchors.rightMargin: Theme.spacingSmall
+                spacing: Theme.spacingTiny
+
+                LLOLabel {
+                    Layout.fillWidth: true
+                    text: qsTr("Проекты")
+                    font: Theme.captionUpper
+                    color: Theme.textSecondary
+                    wrapMode: Text.NoWrap
+                    elide: Text.ElideRight
+                    Accessible.name: text
+                }
+
+                IconToolButton {
+                    iconName: "plus"
+                    iconSize: Theme.iconSizeSmall
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Создать проект…")
+                    activeFocusOnTab: true
+                    Accessible.name: ToolTip.text
+                    onClicked: panelRoot.openCreateProjectDialog()
+                }
+
+                IconToolButton {
+                    iconName: "folder"
+                    iconSize: Theme.iconSizeSmall
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Открыть папку проекта…")
+                    activeFocusOnTab: true
+                    Accessible.name: ToolTip.text
+                    onClicked: panelRoot.openExistingProjectDialog()
+                }
             }
 
-            IconToolButton {
-                iconName: "plus"
-                iconSize: Theme.iconSizeSmall
-                ToolTip.visible: hovered
-                ToolTip.text: qsTr("Создать проект…")
-                activeFocusOnTab: true
-                Accessible.name: ToolTip.text
-                onClicked: panelRoot.openCreateProjectDialog()
-            }
-
-            IconToolButton {
-                iconName: "folder"
-                iconSize: Theme.iconSizeSmall
-                ToolTip.visible: hovered
-                ToolTip.text: qsTr("Открыть папку проекта…")
-                activeFocusOnTab: true
-                Accessible.name: ToolTip.text
-                onClicked: panelRoot.openExistingProjectDialog()
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: 1
+                color: Theme.divider
             }
         }
 
         // Inline error/notice banner
         Rectangle {
             Layout.fillWidth: true
+            Layout.margins: Theme.spacing
+            Layout.bottomMargin: 0
             visible: Workspace.lastErrorMessage.length > 0 || Workspace.lastNoticeMessage.length > 0
             color: Workspace.lastErrorMessage.length > 0 ? Theme.warningBg : Theme.surfaceSunken
             radius: Theme.radius
@@ -267,7 +286,7 @@ Item {
 
             ColumnLayout {
                 anchors.centerIn: parent
-                width: parent.width - Theme.spacingMedium * 2
+                width: parent.width - Theme.spacingLarge * 2
                 spacing: Theme.spacing
 
                 LLOLabel {
@@ -282,6 +301,7 @@ Item {
 
                 LLOButton {
                     Layout.fillWidth: true
+                    implicitHeight: Theme.controlHeight
                     emphasis: true
                     text: qsTr("Создать проект…")
                     activeFocusOnTab: true
@@ -291,7 +311,7 @@ Item {
 
                 LLOButton {
                     Layout.fillWidth: true
-                    subtle: true
+                    implicitHeight: Theme.controlHeight
                     text: qsTr("Открыть папку проекта…")
                     activeFocusOnTab: true
                     Accessible.name: text
@@ -307,6 +327,8 @@ Item {
             Layout.fillHeight: true
             visible: Workspace.hasProjects
             clip: true
+            topMargin: Theme.spacingSmall
+            bottomMargin: Theme.spacingSmall
             interactive: !panelRoot._dragging
             spacing: Theme.spacingTiny
             model: Workspace.treeModel
@@ -408,15 +430,25 @@ Item {
             }
         }
 
-        // Bottom quick actions
-        RowLayout {
+        // Bottom quick-action footer strip
+        Rectangle {
             Layout.fillWidth: true
             visible: Workspace.hasProjects
-            spacing: Theme.spacingSmall
+            implicitHeight: Theme.controlHeight + Theme.spacing * 2
+            color: Theme.surface
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                height: 1
+                color: Theme.divider
+            }
 
             LLOButton {
-                Layout.fillWidth: true
-                subtle: true
+                anchors.fill: parent
+                anchors.margins: Theme.spacing
+                implicitHeight: Theme.controlHeight
                 text: qsTr("+ Чат")
                 enabled: Workspace.selectedProjectId.length > 0 && !Workspace.selectedProjectReadOnly
                 activeFocusOnTab: true
@@ -452,10 +484,14 @@ Item {
         readonly property bool isCurrentFocus: treeList.activeFocus && treeList.currentIndex === index
         readonly property bool showDropBefore: panelRoot._dragging && panelRoot._dropTargetIndex === index && !panelRoot._dropAfter
         readonly property bool showDropAfter: panelRoot._dragging && panelRoot._dropTargetIndex === index && panelRoot._dropAfter
+        readonly property int projectLeftInset: Theme.spacing + Theme.spacingSmall
+        readonly property int chatLeftInset: projectLeftInset + Theme.iconSizeMedium + Theme.spacingSmall
 
         Rectangle {
             id: bg
             anchors.fill: parent
+            anchors.leftMargin: Theme.spacing
+            anchors.rightMargin: Theme.spacing
             radius: Theme.radius
             color: rowRoot.selected
                    ? Theme.selected
@@ -469,7 +505,8 @@ Item {
             visible: rowRoot.showDropBefore || rowRoot.showDropAfter
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.leftMargin: rowRoot.isProject ? Theme.spacingSmall : Theme.spacingLarge
+            anchors.leftMargin: rowRoot.isProject ? rowRoot.projectLeftInset : rowRoot.chatLeftInset
+            anchors.rightMargin: Theme.spacing + Theme.spacingSmall
             y: rowRoot.showDropBefore ? 0 : parent.height - 2
             height: 2
             radius: 1
@@ -540,9 +577,9 @@ Item {
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: rowRoot.isProject ? Theme.spacingSmall : Theme.spacingLarge + Theme.spacingSmall
-            anchors.rightMargin: Theme.spacingTiny
-            spacing: Theme.spacingTiny
+            anchors.leftMargin: rowRoot.isProject ? rowRoot.projectLeftInset : rowRoot.chatLeftInset
+            anchors.rightMargin: Theme.spacing + Theme.spacingSmall
+            spacing: Theme.spacingSmall
 
             // Expand/collapse chevron for projects
             Item {
@@ -566,19 +603,21 @@ Item {
             }
 
             Icon {
-                visible: rowRoot.isProject
-                name: "folder"
+                name: rowRoot.isProject ? "folder" : "file-text"
                 size: Theme.iconSizeSmall
                 color: rowRoot.missing ? Theme.error
-                                       : (rowRoot.readOnly ? Theme.warning : Theme.textSecondary)
+                                       : (rowRoot.readOnly && rowRoot.isProject ? Theme.warning
+                                       : (rowRoot.isProject || rowRoot.selected ? Theme.textSecondary : Theme.textMuted))
             }
 
             LLOLabel {
                 Layout.fillWidth: true
                 text: rowRoot.title
-                font: rowRoot.isProject ? Theme.bodySmall : Theme.bodySmall
+                font.pixelSize: Theme.bodySmallSize
+                font.weight: rowRoot.isProject ? Font.Medium : Font.Normal
                 color: rowRoot.missing ? Theme.error
-                                       : (rowRoot.selected ? Theme.textPrimary : Theme.textSecondary)
+                                       : (rowRoot.isProject || rowRoot.selected ? Theme.textPrimary : Theme.textSecondary)
+                wrapMode: Text.NoWrap
                 elide: Text.ElideRight
                 Accessible.name: rowRoot.isProject
                                  ? qsTr("Проект %1%2").arg(rowRoot.title).arg(rowRoot.pinned ? qsTr(", закреплён") : "")

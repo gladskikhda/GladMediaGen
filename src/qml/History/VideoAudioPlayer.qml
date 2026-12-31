@@ -27,10 +27,16 @@ Rectangle {
 
     signal activationRequested(string key)
 
-    radius: Theme.cardRadius
+    readonly property int videoFrameHeight: Math.round(Math.max(200, Math.min(width > 0 ? width : 480, 480)) * 9 / 16)
+
+    radius: Theme.dialogRadius
     color: Theme.surfaceSunken
+    border.color: Theme.divider
+    border.width: 1
     clip: true
-    implicitHeight: kind === "video" ? (playerActive ? 280 : 220) : (playerActive ? 88 : 52)
+    implicitHeight: kind === "video"
+                    ? (playerActive ? videoFrameHeight + 34 : videoFrameHeight)
+                    : (playerActive ? 88 : 52)
 
     Component.onDestruction: {
         root.playerActive = false
@@ -201,7 +207,9 @@ Rectangle {
                             wrapMode: Text.WordWrap
                         }
                         LLOButton {
-                            subtle: true
+                            implicitHeight: Theme.controlHeight
+                            leftPadding: Theme.spacing
+                            rightPadding: Theme.spacing
                             text: qsTr("Открыть внешне")
                             onClicked: History.openOutputExternally(root.absPath)
                         }

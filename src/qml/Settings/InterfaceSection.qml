@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 
 import GladMediaGen
@@ -9,65 +8,150 @@ import GladMediaGen
 import "../Common"
 
 ColumnLayout {
-    spacing: Theme.spacing
+    spacing: Theme.spacingMedium
 
-    LLOLabel {
-        text: qsTr("Тема оформления")
-        font: Theme.bodySmall
-        color: Theme.textSecondary
+    // Theme appearance card (using Glad suite SegmentedControl)
+    Rectangle {
+        Layout.fillWidth: true
+        implicitHeight: themeCardRow.implicitHeight + Theme.spacingLarge * 2
+        color: Theme.surfaceAlt
+        border.color: Theme.border
+        border.width: 1
+        radius: Theme.dialogRadius
+
+        RowLayout {
+            id: themeCardRow
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: Theme.spacingLarge
+            spacing: Theme.spacingLarge
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: Theme.spacingTiny
+
+                LLOLabel {
+                    Layout.fillWidth: true
+                    text: qsTr("Тема оформления")
+                    font: Theme.body
+                    color: Theme.textPrimary
+                }
+
+                LLOLabel {
+                    Layout.fillWidth: true
+                    text: qsTr("Автоматическое переключение за системой или фиксированная палитра")
+                    font: Theme.caption
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                }
+            }
+
+            SegmentedControl {
+                options: [
+                    { label: qsTr("Системная"), icon: "monitor" },
+                    { label: qsTr("Светлая"), icon: "sun" },
+                    { label: qsTr("Тёмная"), icon: "moon" }
+                ]
+                currentIndex: UiController.mode === UiController.Light
+                              ? 1
+                              : (UiController.mode === UiController.Dark ? 2 : 0)
+                onActivated: (idx) => {
+                    const modes = [UiController.System, UiController.Light, UiController.Dark]
+                    if (idx >= 0 && idx < modes.length)
+                        UiController.mode = modes[idx]
+                }
+            }
+        }
     }
 
-    LLORadioButton {
-        text: qsTr("Системная")
-        checked: UiController.mode === UiController.System
-        activeFocusOnTab: true
-        Accessible.name: text
-        onClicked: UiController.mode = UiController.System
-    }
-    LLORadioButton {
-        text: qsTr("Светлая")
-        checked: UiController.mode === UiController.Light
-        activeFocusOnTab: true
-        Accessible.name: text
-        onClicked: UiController.mode = UiController.Light
-    }
-    LLORadioButton {
-        text: qsTr("Тёмная")
-        checked: UiController.mode === UiController.Dark
-        activeFocusOnTab: true
-        Accessible.name: text
-        onClicked: UiController.mode = UiController.Dark
-    }
+    // Workspace panels & layout reset card
+    Rectangle {
+        Layout.fillWidth: true
+        implicitHeight: panelsCardCol.implicitHeight + Theme.spacingLarge * 2
+        color: Theme.surfaceAlt
+        border.color: Theme.border
+        border.width: 1
+        radius: Theme.dialogRadius
 
-    LLOLabel {
-        Layout.topMargin: Theme.spacingMedium
-        text: qsTr("Панели рабочего места")
-        font: Theme.bodySmall
-        color: Theme.textSecondary
-    }
+        ColumnLayout {
+            id: panelsCardCol
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: Theme.spacingLarge
+            spacing: Theme.spacingMedium
 
-    LLOCheckBox {
-        text: qsTr("Показывать панель проектов")
-        checked: UiController.leftPanelVisible
-        activeFocusOnTab: true
-        Accessible.name: text
-        onToggled: UiController.leftPanelVisible = checked
-    }
-    LLOCheckBox {
-        text: qsTr("Показывать панель генерации")
-        checked: UiController.rightPanelVisible
-        activeFocusOnTab: true
-        Accessible.name: text
-        onToggled: UiController.rightPanelVisible = checked
-    }
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: Theme.spacingTiny
 
-    LLOButton {
-        Layout.topMargin: Theme.spacingSmall
-        subtle: true
-        text: qsTr("Сбросить расположение панелей")
-        activeFocusOnTab: true
-        Accessible.name: text
-        onClicked: UiController.resetLayout()
+                LLOLabel {
+                    Layout.fillWidth: true
+                    text: qsTr("Панели рабочего места")
+                    font: Theme.body
+                    color: Theme.textPrimary
+                }
+
+                LLOLabel {
+                    Layout.fillWidth: true
+                    text: qsTr("Видимость боковых колонок главного окна")
+                    font: Theme.caption
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: Theme.spacingSmall
+
+                LLOCheckBox {
+                    text: qsTr("Показывать панель проектов")
+                    checked: UiController.leftPanelVisible
+                    activeFocusOnTab: true
+                    Accessible.name: text
+                    onToggled: UiController.leftPanelVisible = checked
+                }
+
+                LLOCheckBox {
+                    text: qsTr("Показывать панель генерации")
+                    checked: UiController.rightPanelVisible
+                    activeFocusOnTab: true
+                    Accessible.name: text
+                    onToggled: UiController.rightPanelVisible = checked
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 1
+                color: Theme.divider
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Theme.spacingMedium
+
+                LLOLabel {
+                    Layout.fillWidth: true
+                    text: qsTr("Вернуть стандартные ширины боковых панелей и высоту области ввода")
+                    font: Theme.caption
+                    color: Theme.textSecondary
+                    wrapMode: Text.WordWrap
+                }
+
+                LLOButton {
+                    implicitHeight: Theme.controlHeight
+                    leftPadding: Theme.spacingMedium
+                    rightPadding: Theme.spacingMedium
+                    text: qsTr("Сбросить расположение панелей")
+                    activeFocusOnTab: true
+                    Accessible.name: text
+                    onClicked: UiController.resetLayout()
+                }
+            }
+        }
     }
 
     Item { Layout.fillHeight: true }

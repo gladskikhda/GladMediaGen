@@ -12,13 +12,14 @@ import "../Common"
 Dialog {
     id: dialogRoot
 
+    parent: Overlay.overlay
     title: qsTr("Создать проект")
     modal: true
     standardButtons: Dialog.NoButton
     closePolicy: Popup.CloseOnEscape
-    width: Math.min(480, Overlay.overlay ? Overlay.overlay.width - 40 : 480)
-    x: Overlay.overlay ? (Overlay.overlay.width - width) / 2 : 0
-    y: Overlay.overlay ? (Overlay.overlay.height - height) / 2 : 0
+    width: Math.min(480, parent ? parent.width - 40 : 480)
+    x: parent ? Math.round((parent.width - width) / 2) : 0
+    y: parent ? Math.round((parent.height - height) / 2) : 0
     padding: 0
 
     property string parentFolder: Workspace.defaultProjectsDir
@@ -80,6 +81,9 @@ Dialog {
             TextField {
                 id: titleField
                 Layout.fillWidth: true
+                implicitHeight: Theme.controlHeight
+                leftPadding: Theme.spacing
+                rightPadding: Theme.spacing
                 placeholderText: qsTr("Например: Каталог")
                 font: Theme.body
                 color: Theme.textPrimary
@@ -109,6 +113,9 @@ Dialog {
                 TextField {
                     id: parentField
                     Layout.fillWidth: true
+                    implicitHeight: Theme.controlHeight
+                    leftPadding: Theme.spacing
+                    rightPadding: Theme.spacing
                     text: dialogRoot.parentFolder
                     readOnly: true
                     font: Theme.monoSmall

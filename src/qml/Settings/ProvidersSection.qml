@@ -14,9 +14,19 @@ Item {
     property int selectedIndex: -1
     property string formError: ""
 
+    onVisibleChanged: {
+        if (visible && root.selectedIndex < 0 && idField.text.length === 0 && Catalog.providers.length > 0) {
+            Qt.callLater(function() {
+                if (root.selectedIndex < 0 && Catalog.providers.length > 0)
+                    root.loadProvider(0)
+            })
+        }
+    }
+
     function loadProvider(index) {
         selectedIndex = index
         formError = ""
+        revealKeyCheck.checked = false
         if (index < 0 || index >= Catalog.providers.length) {
             idField.text = ""
             originField.text = "https://"
@@ -79,7 +89,7 @@ Item {
         anchors.fill: parent
         spacing: Theme.spacing
 
-        // Secret store backend status / warning
+        // Secret store backend warning
         Rectangle {
             Layout.fillWidth: true
             visible: Catalog.secretStoreWarning.length > 0
@@ -103,14 +113,25 @@ Item {
             Layout.fillHeight: true
             spacing: Theme.spacingMedium
 
-            // Provider list
+            // Left column: Provider list + aligned bottom buttons
             ColumnLayout {
-                Layout.preferredWidth: 175
-                Layout.minimumWidth: 155
-                Layout.maximumWidth: 190
+                Layout.preferredWidth: 190
+                Layout.minimumWidth: 165
+                Layout.maximumWidth: 215
                 Layout.fillWidth: false
                 Layout.fillHeight: true
                 spacing: Theme.spacingSmall
+
+                LLOLabel {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 20
+                    verticalAlignment: Text.AlignVCenter
+                    text: qsTr("Список провайдеров")
+                    font: Theme.bodySmall
+                    color: Theme.textSecondary
+                    wrapMode: Text.NoWrap
+                    elide: Text.ElideRight
+                }
 
                 Rectangle {
                     Layout.fillWidth: true
@@ -134,7 +155,11 @@ Item {
                             required property int index
                             required property var modelData
                             width: providerList.width
-                            height: 34
+                            height: 44
+                            leftPadding: Theme.spacing
+                            rightPadding: Theme.spacing
+                            topPadding: 4
+                            bottomPadding: 4
                             highlighted: pRow.index === root.selectedIndex
                             onClicked: root.loadProvider(pRow.index)
                             background: Rectangle {
@@ -142,20 +167,39 @@ Item {
                                 color: pRow.highlighted ? Theme.selected
                                                         : (pRow.hovered ? Theme.surfaceSunken : "transparent")
                             }
-                            contentItem: RowLayout {
-                                spacing: Theme.spacingTiny
+                            contentItem: ColumnLayout {
+                                spacing: 1
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: Theme.spacingTiny
+
+                                    LLOLabel {
+                                        Layout.fillWidth: true
+                                        text: pRow.modelData.id
+                                        font: Theme.bodySmall
+                                        color: pRow.modelData.enabled ? Theme.textPrimary : Theme.textMuted
+                                        wrapMode: Text.NoWrap
+                                        elide: Text.ElideRight
+                                    }
+
+                                    LLOLabel {
+                                        visible: pRow.modelData.requiresTrust === true
+                                        text: "!"
+                                        font: Theme.caption
+                                        color: Theme.warning
+                                    }
+                                }
+
                                 LLOLabel {
                                     Layout.fillWidth: true
-                                    text: pRow.modelData.id
-                                    font: Theme.bodySmall
-                                    color: pRow.modelData.enabled ? Theme.textPrimary : Theme.textMuted
-                                    elide: Text.ElideRight
-                                }
-                                LLOLabel {
-                                    visible: pRow.modelData.requiresTrust === true
-                                    text: "!"
+                                    text: qsTr("%1 · %2")
+                                          .arg(pRow.modelData.auth)
+                                          .arg(pRow.modelData.enabled ? qsTr("вкл") : qsTr("выкл"))
                                     font: Theme.caption
-                                    color: Theme.warning
+                                    color: Theme.textMuted
+                                    wrapMode: Text.NoWrap
+                                    elide: Text.ElideRight
                                 }
                             }
                         }
@@ -173,16 +217,20 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: Theme.spacingSmall
+
                     LLOButton {
                         Layout.fillWidth: true
-                        subtle: true
+                        implicitHeight: Theme.controlHeight
                         text: qsTr("+ Добавить")
                         activeFocusOnTab: true
                         Accessible.name: qsTr("Добавить провайдера")
                         onClicked: root.loadProvider(-1)
                     }
+
                     LLOButton {
-                        subtle: true
+                        implicitHeight: Theme.controlHeight
+                        leftPadding: Theme.spacingMedium
+                        rightPadding: Theme.spacingMedium
                         enabled: root.selectedIndex >= 0
                         text: qsTr("Копия")
                         activeFocusOnTab: true
@@ -197,176 +245,288 @@ Item {
                 }
             }
 
-            // Provider form
-            ScrollView {
-                id: formScroll
+            // Right column: Framed provider form + aligned bottom action bar
+            ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                clip: true
-                contentWidth: availableWidth
-                ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                spacing: Theme.spacingSmall
 
-                ColumnLayout {
-                    width: Math.max(0, formScroll.availableWidth - Theme.spacingSmall)
-                    spacing: Theme.spacingSmall
+                LLOLabel {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 20
+                    verticalAlignment: Text.AlignVCenter
+                    text: root.selectedIndex >= 0 ? qsTr("Параметры подключения") : qsTr("Новый провайдер")
+                    font: Theme.bodySmall
+                    color: Theme.textSecondary
+                    wrapMode: Text.NoWrap
+                    elide: Text.ElideRight
+                }
 
-                    LLOLabel { text: qsTr("ID провайдера"); font: Theme.bodySmall; color: Theme.textSecondary }
-                    TextField {
-                        id: idField
-                        Layout.fillWidth: true
-                        implicitHeight: Theme.controlHeight
-                        placeholderText: qsTr("например: demo или kodikrouter")
-                        activeFocusOnTab: true
-                        Accessible.name: qsTr("Идентификатор провайдера")
-                        background: Rectangle {
-                            radius: Theme.controlRadius
-                            color: Theme.surfaceAlt
-                            border.color: idField.activeFocus ? Theme.cardAccent : Theme.border
-                            border.width: 1
-                        }
-                    }
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    color: Theme.surfaceAlt
+                    border.color: Theme.border
+                    border.width: 1
+                    radius: Theme.dialogRadius
+                    clip: true
 
-                    LLOLabel { text: qsTr("Origin (только HTTPS)"); font: Theme.bodySmall; color: Theme.textSecondary }
-                    TextField {
-                        id: originField
-                        Layout.fillWidth: true
-                        implicitHeight: Theme.controlHeight
-                        placeholderText: qsTr("https://api.example.com")
-                        activeFocusOnTab: true
-                        Accessible.name: qsTr("HTTPS адрес провайдера")
-                        background: Rectangle {
-                            radius: Theme.controlRadius
-                            color: Theme.surfaceAlt
-                            border.color: originField.activeFocus ? Theme.cardAccent : Theme.border
-                            border.width: 1
-                        }
-                    }
+                    ScrollView {
+                        id: formScroll
+                        anchors.fill: parent
+                        clip: true
+                        leftPadding: Theme.spacingMedium
+                        rightPadding: Theme.spacingMedium
+                        topPadding: Theme.spacingMedium
+                        bottomPadding: Theme.spacingMedium
+                        contentWidth: availableWidth
+                        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
-                    // Origin trust confirmation banner
-                    Rectangle {
-                        Layout.fillWidth: true
-                        visible: root.selectedIndex >= 0 && root.selectedIndex < Catalog.providers.length
-                                 && Catalog.providers[root.selectedIndex].requiresTrust === true
-                        color: Theme.warningBg
-                        radius: Theme.radius
-                        implicitHeight: trustRow.implicitHeight + Theme.spacingSmall * 2
+                        ColumnLayout {
+                            width: formScroll.availableWidth
+                            spacing: Theme.spacingMedium
 
-                        RowLayout {
-                            id: trustRow
-                            anchors.fill: parent
-                            anchors.margins: Theme.spacingSmall
-                            spacing: Theme.spacingSmall
-                            LLOLabel {
+                            ColumnLayout {
                                 Layout.fillWidth: true
-                                text: qsTr("Адрес не подтверждён (новый или изменённый origin).")
-                                font: Theme.caption
-                                color: Theme.textPrimary
-                                wrapMode: Text.WordWrap
-                            }
-                            LLOButton {
-                                text: qsTr("Доверять")
-                                activeFocusOnTab: true
-                                Accessible.name: qsTr("Подтвердить доверие к origin")
-                                onClicked: {
-                                    const p = Catalog.providers[root.selectedIndex]
-                                    Catalog.confirmOriginTrust(p.id)
+                                spacing: Theme.spacingSmall
+
+                                LLOLabel {
+                                    text: qsTr("ID провайдера")
+                                    font: Theme.bodySmall
+                                    color: Theme.textSecondary
+                                }
+                                TextField {
+                                    id: idField
+                                    Layout.fillWidth: true
+                                    implicitHeight: Theme.controlHeight
+                                    leftPadding: Theme.spacing
+                                    rightPadding: Theme.spacing
+                                    font: Theme.body
+                                    color: Theme.textPrimary
+                                    placeholderTextColor: Theme.textMuted
+                                    placeholderText: qsTr("например: demo или kodikrouter")
+                                    activeFocusOnTab: true
+                                    Accessible.name: qsTr("Идентификатор провайдера")
+                                    background: Rectangle {
+                                        radius: Theme.controlRadius
+                                        color: Theme.surfaceAlt
+                                        border.color: idField.activeFocus ? Theme.cardAccent : Theme.border
+                                        border.width: 1
+                                    }
                                 }
                             }
-                        }
-                    }
 
-                    LLOLabel { text: qsTr("Аутентификация"); font: Theme.bodySmall; color: Theme.textSecondary }
-                    LLOComboBox {
-                        id: authCombo
-                        Layout.fillWidth: true
-                        model: ["none", "bearer", "apiKeyHeader"]
-                        activeFocusOnTab: true
-                        Accessible.name: qsTr("Тип аутентификации")
-                    }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: Theme.spacingSmall
 
-                    LLOLabel {
-                        visible: authCombo.currentIndex === 2
-                        text: qsTr("Имя заголовка API-ключа")
-                        font: Theme.bodySmall
-                        color: Theme.textSecondary
-                    }
-                    TextField {
-                        id: headerField
-                        Layout.fillWidth: true
-                        implicitHeight: Theme.controlHeight
-                        visible: authCombo.currentIndex === 2
-                        placeholderText: "X-API-Key"
-                        activeFocusOnTab: true
-                        Accessible.name: qsTr("Имя заголовка API-ключа")
-                        background: Rectangle {
-                            radius: Theme.controlRadius
-                            color: Theme.surfaceAlt
-                            border.color: headerField.activeFocus ? Theme.cardAccent : Theme.border
-                            border.width: 1
-                        }
-                    }
+                                LLOLabel {
+                                    text: qsTr("Origin (только HTTPS)")
+                                    font: Theme.bodySmall
+                                    color: Theme.textSecondary
+                                }
+                                TextField {
+                                    id: originField
+                                    Layout.fillWidth: true
+                                    implicitHeight: Theme.controlHeight
+                                    leftPadding: Theme.spacing
+                                    rightPadding: Theme.spacing
+                                    font: Theme.body
+                                    color: Theme.textPrimary
+                                    placeholderTextColor: Theme.textMuted
+                                    placeholderText: qsTr("https://api.example.com")
+                                    activeFocusOnTab: true
+                                    Accessible.name: qsTr("HTTPS адрес провайдера")
+                                    background: Rectangle {
+                                        radius: Theme.controlRadius
+                                        color: Theme.surfaceAlt
+                                        border.color: originField.activeFocus ? Theme.cardAccent : Theme.border
+                                        border.width: 1
+                                    }
+                                }
 
-                    LLOLabel { text: qsTr("API-ключ (только в системном хранилище)"); font: Theme.bodySmall; color: Theme.textSecondary }
-                    SecretKeyField {
-                        id: keyField
-                        Layout.fillWidth: true
-                        emptyHint: qsTr("Введите API-ключ (не сохраняется в JSON)")
-                    }
+                                // Origin trust confirmation banner
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    visible: root.selectedIndex >= 0 && root.selectedIndex < Catalog.providers.length
+                                             && Catalog.providers[root.selectedIndex].requiresTrust === true
+                                    color: Theme.warningBg
+                                    radius: Theme.radius
+                                    implicitHeight: trustRow.implicitHeight + Theme.spacingSmall * 2
 
-                    SliderNumberField {
-                        id: timeoutField
-                        Layout.fillWidth: true
-                        Layout.topMargin: Theme.spacingTiny
-                        label: qsTr("Таймаут (с)")
-                        from: 5
-                        to: 600
-                        stepSize: 5
-                        value: 300
-                    }
-
-                    LLOCheckBox {
-                        id: enabledCheck
-                        text: qsTr("Включён")
-                        checked: true
-                        activeFocusOnTab: true
-                        Accessible.name: text
-                    }
-
-                    LLOLabel {
-                        Layout.fillWidth: true
-                        visible: root.formError.length > 0
-                        text: root.formError
-                        font: Theme.caption
-                        color: Theme.error
-                        wrapMode: Text.WordWrap
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Theme.spacingSmall
-
-                        LLOButton {
-                            emphasis: true
-                            text: qsTr("Сохранить")
-                            activeFocusOnTab: true
-                            Accessible.name: qsTr("Сохранить провайдера")
-                            onClicked: root.saveCurrent()
-                        }
-
-                        LLOButton {
-                            subtle: true
-                            enabled: root.selectedIndex >= 0
-                            text: qsTr("Удалить")
-                            activeFocusOnTab: true
-                            Accessible.name: qsTr("Удалить провайдера")
-                            onClicked: {
-                                const p = Catalog.providers[root.selectedIndex]
-                                const res = Catalog.deleteProvider(p.id)
-                                if (!res.ok)
-                                    root.formError = res.error
-                                else
-                                    root.loadProvider(-1)
+                                    RowLayout {
+                                        id: trustRow
+                                        anchors.fill: parent
+                                        anchors.margins: Theme.spacingSmall
+                                        spacing: Theme.spacingSmall
+                                        LLOLabel {
+                                            Layout.fillWidth: true
+                                            text: qsTr("Адрес не подтверждён (новый или изменённый origin).")
+                                            font: Theme.caption
+                                            color: Theme.textPrimary
+                                            wrapMode: Text.WordWrap
+                                        }
+                                        LLOButton {
+                                            implicitHeight: Theme.controlHeight
+                                            leftPadding: Theme.spacingMedium
+                                            rightPadding: Theme.spacingMedium
+                                            text: qsTr("Доверять")
+                                            activeFocusOnTab: true
+                                            Accessible.name: qsTr("Подтвердить доверие к origin")
+                                            onClicked: {
+                                                const p = Catalog.providers[root.selectedIndex]
+                                                Catalog.confirmOriginTrust(p.id)
+                                            }
+                                        }
+                                    }
+                                }
                             }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: Theme.spacingSmall
+
+                                LLOLabel {
+                                    text: qsTr("Аутентификация")
+                                    font: Theme.bodySmall
+                                    color: Theme.textSecondary
+                                }
+                                LLOComboBox {
+                                    id: authCombo
+                                    Layout.fillWidth: true
+                                    model: ["none", "bearer", "apiKeyHeader"]
+                                    activeFocusOnTab: true
+                                    Accessible.name: qsTr("Тип аутентификации")
+                                }
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                visible: authCombo.currentIndex === 2
+                                spacing: Theme.spacingSmall
+
+                                LLOLabel {
+                                    text: qsTr("Имя заголовка API-ключа")
+                                    font: Theme.bodySmall
+                                    color: Theme.textSecondary
+                                }
+                                TextField {
+                                    id: headerField
+                                    Layout.fillWidth: true
+                                    implicitHeight: Theme.controlHeight
+                                    leftPadding: Theme.spacing
+                                    rightPadding: Theme.spacing
+                                    font: Theme.body
+                                    color: Theme.textPrimary
+                                    placeholderTextColor: Theme.textMuted
+                                    placeholderText: "X-API-Key"
+                                    activeFocusOnTab: true
+                                    Accessible.name: qsTr("Имя заголовка API-ключа")
+                                    background: Rectangle {
+                                        radius: Theme.controlRadius
+                                        color: Theme.surfaceAlt
+                                        border.color: headerField.activeFocus ? Theme.cardAccent : Theme.border
+                                        border.width: 1
+                                    }
+                                }
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: Theme.spacingSmall
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: Theme.spacing
+
+                                    LLOLabel {
+                                        Layout.fillWidth: true
+                                        text: qsTr("API-ключ (только в системном хранилище)")
+                                        font: Theme.bodySmall
+                                        color: Theme.textSecondary
+                                        wrapMode: Text.NoWrap
+                                        elide: Text.ElideRight
+                                    }
+
+                                    LLOCheckBox {
+                                        id: revealKeyCheck
+                                        text: qsTr("Показать")
+                                        font: Theme.caption
+                                        activeFocusOnTab: true
+                                        Accessible.name: qsTr("Показать введённый API-ключ")
+                                    }
+                                }
+
+                                SecretKeyField {
+                                    id: keyField
+                                    Layout.fillWidth: true
+                                    revealed: revealKeyCheck.checked
+                                    emptyHint: qsTr("Введите API-ключ (не сохраняется в JSON)")
+                                }
+                            }
+
+                            SliderNumberField {
+                                id: timeoutField
+                                Layout.fillWidth: true
+                                label: qsTr("Таймаут (с)")
+                                from: 5
+                                to: 600
+                                stepSize: 5
+                                value: 300
+                            }
+
+                            LLOCheckBox {
+                                id: enabledCheck
+                                text: qsTr("Включён")
+                                checked: true
+                                activeFocusOnTab: true
+                                Accessible.name: text
+                            }
+
+                            LLOLabel {
+                                Layout.fillWidth: true
+                                visible: root.formError.length > 0
+                                text: root.formError
+                                font: Theme.caption
+                                color: Theme.error
+                                wrapMode: Text.WordWrap
+                            }
+                        }
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Theme.spacingSmall
+
+                    LLOButton {
+                        implicitHeight: Theme.controlHeight
+                        leftPadding: Theme.spacingLarge
+                        rightPadding: Theme.spacingLarge
+                        emphasis: true
+                        text: qsTr("Сохранить")
+                        activeFocusOnTab: true
+                        Accessible.name: qsTr("Сохранить провайдера")
+                        onClicked: root.saveCurrent()
+                    }
+
+                    Item { Layout.fillWidth: true }
+
+                    LLOButton {
+                        implicitHeight: Theme.controlHeight
+                        leftPadding: Theme.spacingMedium
+                        rightPadding: Theme.spacingMedium
+                        enabled: root.selectedIndex >= 0
+                        text: qsTr("Удалить")
+                        activeFocusOnTab: true
+                        Accessible.name: qsTr("Удалить провайдера")
+                        onClicked: {
+                            const p = Catalog.providers[root.selectedIndex]
+                            const res = Catalog.deleteProvider(p.id)
+                            if (!res.ok)
+                                root.formError = res.error
+                            else
+                                root.loadProvider(-1)
                         }
                     }
                 }
