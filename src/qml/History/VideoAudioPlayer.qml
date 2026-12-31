@@ -67,7 +67,7 @@ Rectangle {
         Image {
             anchors.fill: parent
             visible: root.thumbnailUrl.length > 0
-            source: root.thumbnailUrl
+            source: root.kind === "video" ? root.thumbnailUrl : ""
             sourceSize.width: 480
             sourceSize.height: 360
             fillMode: Image.PreserveAspectCrop

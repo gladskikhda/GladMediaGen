@@ -30,15 +30,18 @@ namespace {
 void applyUiFont(QGuiApplication &app)
 {
 #ifdef Q_OS_MACOS
-    const QStringList families = {QStringLiteral("SF Pro Text"), QStringLiteral("SF Pro Display")};
+    // Leave macOS default system font (.AppleSystemUIFont / San Francisco) untouched
+    // to avoid QPA font alias scanning cost and missing "SF Pro Text" warnings.
+    Q_UNUSED(app);
 #elif defined(Q_OS_WIN)
-    const QStringList families = {QStringLiteral("Segoe UI")};
-#else
-    const QStringList families = {QStringLiteral("Ubuntu"), QStringLiteral("Cantarell"), QStringLiteral("Roboto")};
-#endif
     QFont uiFont;
-    uiFont.setFamilies(families);
+    uiFont.setFamilies({QStringLiteral("Segoe UI")});
     app.setFont(uiFont);
+#else
+    QFont uiFont;
+    uiFont.setFamilies({QStringLiteral("Ubuntu"), QStringLiteral("Cantarell"), QStringLiteral("Roboto")});
+    app.setFont(uiFont);
+#endif
 }
 
 }  // namespace

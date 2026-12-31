@@ -53,7 +53,7 @@ Rectangle {
             Image {
                 anchors.fill: parent
                 visible: !cardRoot.missing && cardRoot.thumbnailUrl.length > 0
-                source: cardRoot.thumbnailUrl
+                source: !cardRoot.missing ? cardRoot.thumbnailUrl : ""
                 sourceSize.width: 160
                 sourceSize.height: 120
                 fillMode: Image.PreserveAspectCrop

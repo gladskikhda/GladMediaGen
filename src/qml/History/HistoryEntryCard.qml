@@ -274,7 +274,9 @@ Rectangle {
                         fillMode: Image.PreserveAspectFit
                         horizontalAlignment: Image.AlignLeft
                         verticalAlignment: Image.AlignTop
-                        source: outCol.modelData.fileUrl
+                        source: (outCol.modelData.missing !== true && outCol.modelData.kind === "image")
+                                ? outCol.modelData.fileUrl
+                                : ""
                         sourceSize.width: 520
                         asynchronous: true
                     }
