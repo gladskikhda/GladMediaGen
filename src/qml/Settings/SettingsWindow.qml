@@ -22,7 +22,6 @@ Window {
     readonly property var sectionList: [
         { id: "providers", title: qsTr("Провайдеры"), icon: "server" },
         { id: "models", title: qsTr("Модели"), icon: "box" },
-        { id: "request", title: qsTr("Параметры запроса"), icon: "code" },
         { id: "interface", title: qsTr("Интерфейс"), icon: "monitor" }
     ]
 
@@ -111,7 +110,6 @@ Window {
 
                     ProvidersSection {}
                     ModelsSection {}
-                    RequestParamsSection {}
                     InterfaceSection {}
                 }
             }

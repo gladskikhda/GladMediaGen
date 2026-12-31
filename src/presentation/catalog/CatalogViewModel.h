@@ -20,7 +20,7 @@ struct ProviderRecord {
     QString origin;
     QString auth = QStringLiteral("none");
     QString headerName;
-    int timeoutSec = 30;
+    int timeoutSec = 300;
     bool enabled = true;
     QString trustedOrigin;
     QString credentialRef;

@@ -53,5 +53,11 @@ RowLayout {
             keyField.text = root.plainText(keyField.text)
             root.typed(keyField.text)
         }
+        background: Rectangle {
+            radius: Theme.controlRadius
+            color: Theme.surfaceAlt
+            border.color: keyField.activeFocus ? Theme.cardAccent : Theme.border
+            border.width: 1
+        }
     }
 }

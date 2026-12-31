@@ -47,7 +47,7 @@ struct ProviderConfig {
     ProviderId id;
     QString origin;
     AuthKind auth = AuthKind::None;
-    int timeoutSec = 30;
+    int timeoutSec = 300;
     QString headerName;
 };
 

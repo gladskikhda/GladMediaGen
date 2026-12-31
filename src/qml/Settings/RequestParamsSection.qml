@@ -11,21 +11,40 @@ import "../Common"
 Item {
     id: root
 
+    property string targetProviderId: ""
+    property string targetModelId: ""
+    property string targetMode: ""
+    property var targetValues: ({})
+
     property string previewText: ""
     property string previewError: ""
+
+    readonly property bool _useExplicitTarget: root.targetProviderId.length > 0 && root.targetModelId.length > 0
+    readonly property bool _explicitMatchesInspector: root._useExplicitTarget
+                                                      && root.targetProviderId === Inspector.selectedProviderId
+                                                      && root.targetModelId === Inspector.selectedModelId
+    readonly property string effectiveProviderId: root._useExplicitTarget ? root.targetProviderId : Inspector.selectedProviderId
+    readonly property string effectiveModelId: root._useExplicitTarget ? root.targetModelId : Inspector.selectedModelId
+    readonly property string effectiveMode: (root._useExplicitTarget && !root._explicitMatchesInspector)
+                                            ? root.targetMode
+                                            : Inspector.selectedMode
+    readonly property var effectiveValues: (root._useExplicitTarget && !root._explicitMatchesInspector)
+                                           ? root.targetValues
+                                           : Inspector.filteredVisibleValues()
+    readonly property bool hasEffectiveTarget: root.effectiveProviderId.length > 0 && root.effectiveModelId.length > 0
 
     function generatePreview() {
         previewError = ""
         previewText = ""
-        if (Inspector.selectedProviderId.length === 0 || Inspector.selectedModelId.length === 0) {
-            previewError = qsTr("Выберите активную модель в инспекторе.")
+        if (!root.hasEffectiveTarget) {
+            previewError = qsTr("Выберите модель в списке слева или в инспекторе.")
             return
         }
         const res = Catalog.buildRequestPreview(
-            Inspector.selectedProviderId,
-            Inspector.selectedModelId,
-            Inspector.selectedMode,
-            Inspector.filteredVisibleValues(),
+            root.effectiveProviderId,
+            root.effectiveModelId,
+            root.effectiveMode,
+            root.effectiveValues,
             samplePromptField.text)
         if (!res.ok) {
             previewError = res.error !== undefined ? res.error : qsTr("Не удалось построить предпросмотр.")
@@ -53,11 +72,15 @@ Item {
         }
 
         LLOLabel {
-            text: Inspector.hasSelectedProfile
-                  ? qsTr("Активная модель: %1 / %2 (%3)")
-                        .arg(Inspector.selectedProviderId)
-                        .arg(Inspector.selectedModelId)
-                        .arg(Inspector.selectedMode)
+            text: root.hasEffectiveTarget
+                  ? (root.effectiveMode.length > 0
+                     ? qsTr("Активная модель: %1 / %2 (%3)")
+                           .arg(root.effectiveProviderId)
+                           .arg(root.effectiveModelId)
+                           .arg(root.effectiveMode)
+                     : qsTr("Активная модель: %1 / %2")
+                           .arg(root.effectiveProviderId)
+                           .arg(root.effectiveModelId))
                   : qsTr("Активная модель не выбрана")
             font: Theme.caption
             color: Theme.textMuted
