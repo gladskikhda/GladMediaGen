@@ -228,12 +228,14 @@ private slots:
         };
         static const QRegularExpression hexColorRe(QStringLiteral("#[0-9a-fA-F]{3,8}\\b"));
         static const QRegularExpression directFsRe(QStringLiteral("\\b(FolderListModel|XMLHttpRequest|FileIO)\\b"));
+        static const QRegularExpression multiArgRe(QStringLiteral("\\.arg\\([^)]*,"));
         for (const QString &path : files) {
             QFile f(path);
             QVERIFY2(f.open(QIODevice::ReadOnly), qPrintable(path));
             const QString text = QString::fromUtf8(f.readAll());
             QVERIFY2(!hexColorRe.match(text).hasMatch(), qPrintable(path));
             QVERIFY2(!directFsRe.match(text).hasMatch(), qPrintable(path));
+            QVERIFY2(!multiArgRe.match(text).hasMatch(), qPrintable(path));
         }
 
         // Regression: LLOSpinBox stepper arrows must emit valueModified() so inspector updates draft values.
@@ -274,6 +276,9 @@ private slots:
             QVERIFY2(!stderrOut.contains(QStringLiteral("QQmlApplicationEngine failed")), qPrintable(stderrOut));
             QVERIFY2(!stderrOut.contains(QStringLiteral("ReferenceError")), qPrintable(stderrOut));
             QVERIFY2(!stderrOut.contains(QStringLiteral("TypeError")), qPrintable(stderrOut));
+            QVERIFY2(!stderrOut.contains(QStringLiteral("SF Pro Text")), qPrintable(stderrOut));
+            QVERIFY2(!stderrOut.contains(QStringLiteral("Only binding to one of multiple key bindings")), qPrintable(stderrOut));
+            QVERIFY2(!stderrOut.contains(QStringLiteral("String.arg(): Invalid arguments")), qPrintable(stderrOut));
         }
     }
 

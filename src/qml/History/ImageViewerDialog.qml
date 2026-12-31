@@ -82,7 +82,7 @@ Window {
     }
 
     Shortcut {
-        sequence: StandardKey.Cancel
+        sequences: [StandardKey.Cancel]
         enabled: viewerRoot.visible
         onActivated: viewerRoot.close()
     }

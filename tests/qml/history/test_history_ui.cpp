@@ -371,6 +371,12 @@ private slots:
         const QString viewerText = QString::fromUtf8(viewerFile.readAll());
         QVERIFY(viewerText.contains(QStringLiteral("Window {")));
         QVERIFY(viewerText.contains(QStringLiteral("StandardKey.Cancel")));
+        QVERIFY(viewerText.contains(QStringLiteral("sequences: [StandardKey.Cancel]")));
+
+        QFile cardFile(QDir(qmlRoot).filePath(QStringLiteral("History/HistoryEntryCard.qml")));
+        QVERIFY(cardFile.open(QIODevice::ReadOnly));
+        const QString cardText = QString::fromUtf8(cardFile.readAll());
+        QVERIFY(cardText.contains(QStringLiteral("outCol.modelData.kind === \"image\"")));
 
         testsupport::TempDirGuard tmp;
         QVERIFY(tmp.isValid());
@@ -392,6 +398,10 @@ private slots:
             QVERIFY2(!stderrOut.contains(QStringLiteral("QQmlApplicationEngine failed")), qPrintable(stderrOut));
             QVERIFY2(!stderrOut.contains(QStringLiteral("ReferenceError")), qPrintable(stderrOut));
             QVERIFY2(!stderrOut.contains(QStringLiteral("TypeError")), qPrintable(stderrOut));
+            QVERIFY2(!stderrOut.contains(QStringLiteral("SF Pro Text")), qPrintable(stderrOut));
+            QVERIFY2(!stderrOut.contains(QStringLiteral("Only binding to one of multiple key bindings")), qPrintable(stderrOut));
+            QVERIFY2(!stderrOut.contains(QStringLiteral("String.arg(): Invalid arguments")), qPrintable(stderrOut));
+            QVERIFY2(!stderrOut.contains(QStringLiteral("Error decoding:")), qPrintable(stderrOut));
         }
     }
 };

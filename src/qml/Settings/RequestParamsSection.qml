@@ -54,7 +54,10 @@ Item {
 
         LLOLabel {
             text: Inspector.hasSelectedProfile
-                  ? qsTr("Активная модель: %1 / %2 (%3)").arg(Inspector.selectedProviderId, Inspector.selectedModelId, Inspector.selectedMode)
+                  ? qsTr("Активная модель: %1 / %2 (%3)")
+                        .arg(Inspector.selectedProviderId)
+                        .arg(Inspector.selectedModelId)
+                        .arg(Inspector.selectedMode)
                   : qsTr("Активная модель не выбрана")
             font: Theme.caption
             color: Theme.textMuted
