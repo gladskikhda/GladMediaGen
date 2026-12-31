@@ -22,7 +22,7 @@ Item {
             originField.text = "https://"
             authCombo.currentIndex = 0
             headerField.text = ""
-            timeoutSpin.value = 30
+            timeoutField.value = 300
             enabledCheck.checked = true
             keyField.keySet = false
             keyField.load()
@@ -33,7 +33,7 @@ Item {
         originField.text = p.origin
         authCombo.currentIndex = p.auth === "bearer" ? 1 : (p.auth === "apiKeyHeader" ? 2 : 0)
         headerField.text = p.headerName !== undefined ? p.headerName : ""
-        timeoutSpin.value = p.timeoutSec
+        timeoutField.value = p.timeoutSec
         enabledCheck.checked = p.enabled === true
         keyField.keySet = p.hasApiKey === true
         keyField.load()
@@ -49,12 +49,13 @@ Item {
 
     function saveCurrent() {
         formError = ""
+        timeoutField.commitText()
         const form = {
             id: idField.text.trim(),
             origin: originField.text.trim(),
             auth: currentAuthString(),
             headerName: headerField.text.trim(),
-            timeoutSec: timeoutSpin.value,
+            timeoutSec: timeoutField.value,
             enabled: enabledCheck.checked
         }
         const res = Catalog.saveProvider(form)
@@ -97,12 +98,6 @@ Item {
             }
         }
 
-        LLOLabel {
-            text: qsTr("Хранилище ключей: %1").arg(Catalog.secretBackendName)
-            font: Theme.caption
-            color: Theme.textMuted
-        }
-
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -110,46 +105,68 @@ Item {
 
             // Provider list
             ColumnLayout {
-                Layout.preferredWidth: 200
+                Layout.preferredWidth: 175
+                Layout.minimumWidth: 155
+                Layout.maximumWidth: 190
+                Layout.fillWidth: false
                 Layout.fillHeight: true
                 spacing: Theme.spacingSmall
 
-                ListView {
-                    id: providerList
+                Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    color: Theme.surfaceAlt
+                    border.color: Theme.border
+                    border.width: 1
+                    radius: Theme.dialogRadius
                     clip: true
-                    model: Catalog.providers
-                    spacing: Theme.spacingTiny
-                    delegate: ItemDelegate {
-                        id: pRow
-                        required property int index
-                        required property var modelData
-                        width: providerList.width
-                        height: 34
-                        highlighted: pRow.index === root.selectedIndex
-                        onClicked: root.loadProvider(pRow.index)
-                        background: Rectangle {
-                            radius: Theme.radius
-                            color: pRow.highlighted ? Theme.selected
-                                                    : (pRow.hovered ? Theme.surfaceSunken : "transparent")
-                        }
-                        contentItem: RowLayout {
-                            spacing: Theme.spacingTiny
-                            LLOLabel {
-                                Layout.fillWidth: true
-                                text: pRow.modelData.id
-                                font: Theme.bodySmall
-                                color: pRow.modelData.enabled ? Theme.textPrimary : Theme.textMuted
-                                elide: Text.ElideRight
+
+                    ListView {
+                        id: providerList
+                        anchors.fill: parent
+                        anchors.margins: Theme.spacingSmall
+                        clip: true
+                        model: Catalog.providers
+                        spacing: Theme.spacingTiny
+                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                        delegate: ItemDelegate {
+                            id: pRow
+                            required property int index
+                            required property var modelData
+                            width: providerList.width
+                            height: 34
+                            highlighted: pRow.index === root.selectedIndex
+                            onClicked: root.loadProvider(pRow.index)
+                            background: Rectangle {
+                                radius: Theme.radius
+                                color: pRow.highlighted ? Theme.selected
+                                                        : (pRow.hovered ? Theme.surfaceSunken : "transparent")
                             }
-                            LLOLabel {
-                                visible: pRow.modelData.requiresTrust === true
-                                text: "!"
-                                font: Theme.caption
-                                color: Theme.warning
+                            contentItem: RowLayout {
+                                spacing: Theme.spacingTiny
+                                LLOLabel {
+                                    Layout.fillWidth: true
+                                    text: pRow.modelData.id
+                                    font: Theme.bodySmall
+                                    color: pRow.modelData.enabled ? Theme.textPrimary : Theme.textMuted
+                                    elide: Text.ElideRight
+                                }
+                                LLOLabel {
+                                    visible: pRow.modelData.requiresTrust === true
+                                    text: "!"
+                                    font: Theme.caption
+                                    color: Theme.warning
+                                }
                             }
                         }
+                    }
+
+                    LLOLabel {
+                        anchors.centerIn: parent
+                        visible: Catalog.providers.length === 0
+                        text: qsTr("Нет провайдеров")
+                        font: Theme.bodySmall
+                        color: Theme.textMuted
                     }
                 }
 
@@ -182,18 +199,22 @@ Item {
 
             // Provider form
             ScrollView {
+                id: formScroll
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
+                contentWidth: availableWidth
+                ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
                 ColumnLayout {
-                    width: 360
+                    width: Math.max(0, formScroll.availableWidth - Theme.spacingSmall)
                     spacing: Theme.spacingSmall
 
                     LLOLabel { text: qsTr("ID провайдера"); font: Theme.bodySmall; color: Theme.textSecondary }
                     TextField {
                         id: idField
                         Layout.fillWidth: true
+                        implicitHeight: Theme.controlHeight
                         placeholderText: qsTr("например: demo или kodikrouter")
                         activeFocusOnTab: true
                         Accessible.name: qsTr("Идентификатор провайдера")
@@ -209,6 +230,7 @@ Item {
                     TextField {
                         id: originField
                         Layout.fillWidth: true
+                        implicitHeight: Theme.controlHeight
                         placeholderText: qsTr("https://api.example.com")
                         activeFocusOnTab: true
                         Accessible.name: qsTr("HTTPS адрес провайдера")
@@ -271,6 +293,7 @@ Item {
                     TextField {
                         id: headerField
                         Layout.fillWidth: true
+                        implicitHeight: Theme.controlHeight
                         visible: authCombo.currentIndex === 2
                         placeholderText: "X-API-Key"
                         activeFocusOnTab: true
@@ -290,14 +313,15 @@ Item {
                         emptyHint: qsTr("Введите API-ключ (не сохраняется в JSON)")
                     }
 
-                    LLOLabel { text: qsTr("Таймаут (с)"); font: Theme.bodySmall; color: Theme.textSecondary }
-                    LLOSpinBox {
-                        id: timeoutSpin
+                    SliderNumberField {
+                        id: timeoutField
+                        Layout.fillWidth: true
+                        Layout.topMargin: Theme.spacingTiny
+                        label: qsTr("Таймаут (с)")
                         from: 5
                         to: 600
-                        value: 30
-                        activeFocusOnTab: true
-                        Accessible.name: qsTr("Таймаут запроса в секундах")
+                        stepSize: 5
+                        value: 300
                     }
 
                     LLOCheckBox {

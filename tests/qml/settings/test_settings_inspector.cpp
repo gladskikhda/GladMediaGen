@@ -256,6 +256,31 @@ private slots:
             QVERIFY(sliderText.contains(QStringLiteral("onPressedChanged")));
         }
 
+        // Regression: Settings polish — responsive providers form, 300s SliderNumberField,
+        // framed lists in Providers/Models, and RequestParamsSection moved into Models dialog.
+        {
+            QFile provFile(QDir(qmlRoot).filePath(QStringLiteral("Settings/ProvidersSection.qml")));
+            QVERIFY(provFile.open(QIODevice::ReadOnly));
+            const QString provText = QString::fromUtf8(provFile.readAll());
+            QVERIFY(!provText.contains(QStringLiteral("secretBackendName")));
+            QVERIFY(!provText.contains(QStringLiteral("width: 360")));
+            QVERIFY(provText.contains(QStringLiteral("contentWidth: availableWidth")));
+            QVERIFY(provText.contains(QStringLiteral("SliderNumberField")));
+            QVERIFY(provText.contains(QStringLiteral("value: 300")));
+            QVERIFY(provText.contains(QStringLiteral("color: Theme.surfaceAlt")));
+
+            QFile modelsFile(QDir(qmlRoot).filePath(QStringLiteral("Settings/ModelsSection.qml")));
+            QVERIFY(modelsFile.open(QIODevice::ReadOnly));
+            const QString modelsText = QString::fromUtf8(modelsFile.readAll());
+            QVERIFY(modelsText.contains(QStringLiteral("RequestParamsSection")));
+            QVERIFY(modelsText.contains(QStringLiteral("color: Theme.surfaceAlt")));
+
+            QFile winFile(QDir(qmlRoot).filePath(QStringLiteral("Settings/SettingsWindow.qml")));
+            QVERIFY(winFile.open(QIODevice::ReadOnly));
+            const QString winText = QString::fromUtf8(winFile.readAll());
+            QVERIFY(!winText.contains(QStringLiteral("id: \"request\"")));
+        }
+
         testsupport::TempDirGuard tmp;
         QVERIFY(tmp.isValid());
         const QString appBin = QString::fromUtf8(APP_BINARY_PATH);

@@ -42,9 +42,9 @@ Item {
         editingEnabled = false
         // Serialize through C++ save check preview by building JSON template.
         if (kind === "video") {
-            jsonEditor.text = '{\n  "schemaVersion": 1,\n  "revision": 1,\n  "enabled": false,\n  "provider": { "id": "demo", "origin": "https://demo.invalid", "auth": "none", "timeoutSec": 30 },\n  "model": {\n    "id": "demo/video",\n    "kind": "video",\n    "modes": [\n      {\n        "id": "reference",\n        "fields": [\n          { "key": "ratio", "label": "Соотношение сторон", "type": "enum", "options": ["1:1", "16:9"], "default": "16:9", "required": true },\n          { "key": "duration", "label": "Длительность (с)", "type": "int", "min": 2, "max": 8, "step": 2, "default": 4, "required": true },\n          { "key": "audio", "label": "Нативное аудио", "type": "bool", "default": false, "required": false }\n        ],\n        "inputs": [{ "kind": "image", "role": "reference", "min": 1, "max": 2, "maxBytes": 5000000 }]\n      }\n    ]\n  },\n  "protocol": {\n    "type": "async",\n    "submit": "/demo/video",\n    "body": { "model": "$model", "prompt": "$prompt", "ratio": "$fields.ratio", "seconds": "$fields.duration", "sound": "$fields.audio", "references": "$references" },\n    "codec": "typedDataUri",\n    "poll": "/demo/jobs/{id}",\n    "download": "/demo/jobs/{id}/file",\n    "idPath": "id",\n    "statusPath": "status",\n    "states": { "pending": ["waiting", "running"], "ready": ["done"], "failed": ["error"] },\n    "result": "binary"\n  }\n}'
+            jsonEditor.text = '{\n  "schemaVersion": 1,\n  "revision": 1,\n  "enabled": false,\n  "provider": { "id": "demo", "origin": "https://demo.invalid", "auth": "none", "timeoutSec": 300 },\n  "model": {\n    "id": "demo/video",\n    "kind": "video",\n    "modes": [\n      {\n        "id": "reference",\n        "fields": [\n          { "key": "ratio", "label": "Соотношение сторон", "type": "enum", "options": ["1:1", "16:9"], "default": "16:9", "required": true },\n          { "key": "duration", "label": "Длительность (с)", "type": "int", "min": 2, "max": 8, "step": 2, "default": 4, "required": true },\n          { "key": "audio", "label": "Нативное аудио", "type": "bool", "default": false, "required": false }\n        ],\n        "inputs": [{ "kind": "image", "role": "reference", "min": 1, "max": 2, "maxBytes": 5000000 }]\n      }\n    ]\n  },\n  "protocol": {\n    "type": "async",\n    "submit": "/demo/video",\n    "body": { "model": "$model", "prompt": "$prompt", "ratio": "$fields.ratio", "seconds": "$fields.duration", "sound": "$fields.audio", "references": "$references" },\n    "codec": "typedDataUri",\n    "poll": "/demo/jobs/{id}",\n    "download": "/demo/jobs/{id}/file",\n    "idPath": "id",\n    "statusPath": "status",\n    "states": { "pending": ["waiting", "running"], "ready": ["done"], "failed": ["error"] },\n    "result": "binary"\n  }\n}'
         } else {
-            jsonEditor.text = '{\n  "schemaVersion": 1,\n  "revision": 1,\n  "enabled": false,\n  "provider": { "id": "demo", "origin": "https://demo.invalid", "auth": "none", "timeoutSec": 30 },\n  "model": {\n    "id": "demo/image",\n    "kind": "image",\n    "modes": [\n      {\n        "id": "text",\n        "fields": [\n          { "key": "ratio", "label": "Соотношение сторон", "type": "enum", "options": ["1:1", "16:9"], "default": "16:9", "required": true },\n          { "key": "format", "label": "Формат файла", "type": "enum", "options": ["png", "jpeg"], "default": "png", "required": true }\n        ],\n        "inputs": []\n      }\n    ]\n  },\n  "protocol": {\n    "type": "sync",\n    "submit": "/demo/image",\n    "body": { "model": "$model", "prompt": "$prompt", "ratio": "$fields.ratio", "format": "$fields.format" },\n    "result": "base64",\n    "resultPath": "data[].b64_json"\n  }\n}'
+            jsonEditor.text = '{\n  "schemaVersion": 1,\n  "revision": 1,\n  "enabled": false,\n  "provider": { "id": "demo", "origin": "https://demo.invalid", "auth": "none", "timeoutSec": 300 },\n  "model": {\n    "id": "demo/image",\n    "kind": "image",\n    "modes": [\n      {\n        "id": "text",\n        "fields": [\n          { "key": "ratio", "label": "Соотношение сторон", "type": "enum", "options": ["1:1", "16:9"], "default": "16:9", "required": true },\n          { "key": "format", "label": "Формат файла", "type": "enum", "options": ["png", "jpeg"], "default": "png", "required": true }\n        ],\n        "inputs": []\n      }\n    ]\n  },\n  "protocol": {\n    "type": "sync",\n    "submit": "/demo/image",\n    "body": { "model": "$model", "prompt": "$prompt", "ratio": "$fields.ratio", "format": "$fields.format" },\n    "result": "base64",\n    "resultPath": "data[].b64_json"\n  }\n}'
         }
     }
 
@@ -89,6 +89,16 @@ Item {
             Item { Layout.fillWidth: true }
             LLOButton {
                 subtle: true
+                enabled: root.selectedIndex >= 0 || Inspector.hasSelectedProfile
+                text: qsTr("Предпросмотр…")
+                ToolTip.visible: hovered
+                ToolTip.text: qsTr("Офлайн-предпросмотр HTTP-запроса без отправки в сеть")
+                activeFocusOnTab: true
+                Accessible.name: ToolTip.text
+                onClicked: requestPreviewDialog.open()
+            }
+            LLOButton {
+                subtle: true
                 text: qsTr("Импорт…")
                 activeFocusOnTab: true
                 Accessible.name: qsTr("Импортировать профиль JSON без секретов")
@@ -109,47 +119,68 @@ Item {
             Layout.fillHeight: true
             spacing: Theme.spacingMedium
 
-            ListView {
-                id: modelList
-                Layout.preferredWidth: 210
+            Rectangle {
+                Layout.preferredWidth: 220
+                Layout.minimumWidth: 185
+                Layout.maximumWidth: 250
                 Layout.fillHeight: true
+                color: Theme.surfaceAlt
+                border.color: Theme.border
+                border.width: 1
+                radius: Theme.dialogRadius
                 clip: true
-                spacing: Theme.spacingTiny
-                model: Catalog.profiles
 
-                delegate: ItemDelegate {
-                    id: mRow
-                    required property int index
-                    required property var modelData
-                    width: modelList.width
-                    height: 44
-                    highlighted: mRow.index === root.selectedIndex
-                    onClicked: root.selectProfile(mRow.index)
-                    background: Rectangle {
-                        radius: Theme.radius
-                        color: mRow.highlighted ? Theme.selected
-                                                : (mRow.hovered ? Theme.surfaceSunken : "transparent")
-                    }
-                    contentItem: ColumnLayout {
-                        spacing: 1
-                        LLOLabel {
-                            Layout.fillWidth: true
-                            text: mRow.modelData.modelId
-                            font: Theme.bodySmall
-                            color: mRow.modelData.enabled ? Theme.textPrimary : Theme.textMuted
-                            elide: Text.ElideRight
+                ListView {
+                    id: modelList
+                    anchors.fill: parent
+                    anchors.margins: Theme.spacingSmall
+                    clip: true
+                    spacing: Theme.spacingTiny
+                    model: Catalog.profiles
+                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
+                    delegate: ItemDelegate {
+                        id: mRow
+                        required property int index
+                        required property var modelData
+                        width: modelList.width
+                        height: 44
+                        highlighted: mRow.index === root.selectedIndex
+                        onClicked: root.selectProfile(mRow.index)
+                        background: Rectangle {
+                            radius: Theme.radius
+                            color: mRow.highlighted ? Theme.selected
+                                                    : (mRow.hovered ? Theme.surfaceSunken : "transparent")
                         }
-                        LLOLabel {
-                            Layout.fillWidth: true
-                            text: qsTr("%1 · r%2 · %3")
-                                  .arg(mRow.modelData.providerId)
-                                  .arg(mRow.modelData.revision)
-                                  .arg(mRow.modelData.enabled ? qsTr("вкл") : qsTr("выкл"))
-                            font: Theme.caption
-                            color: Theme.textMuted
-                            elide: Text.ElideRight
+                        contentItem: ColumnLayout {
+                            spacing: 1
+                            LLOLabel {
+                                Layout.fillWidth: true
+                                text: mRow.modelData.modelId
+                                font: Theme.bodySmall
+                                color: mRow.modelData.enabled ? Theme.textPrimary : Theme.textMuted
+                                elide: Text.ElideRight
+                            }
+                            LLOLabel {
+                                Layout.fillWidth: true
+                                text: qsTr("%1 · r%2 · %3")
+                                      .arg(mRow.modelData.providerId)
+                                      .arg(mRow.modelData.revision)
+                                      .arg(mRow.modelData.enabled ? qsTr("вкл") : qsTr("выкл"))
+                                font: Theme.caption
+                                color: Theme.textMuted
+                                elide: Text.ElideRight
+                            }
                         }
                     }
+                }
+
+                LLOLabel {
+                    anchors.centerIn: parent
+                    visible: Catalog.profiles.length === 0
+                    text: qsTr("Нет моделей")
+                    font: Theme.bodySmall
+                    color: Theme.textMuted
                 }
             }
 
@@ -248,6 +279,71 @@ Item {
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+
+    Dialog {
+        id: requestPreviewDialog
+        parent: Overlay.overlay
+        title: qsTr("Предпросмотр запроса")
+        modal: true
+        standardButtons: Dialog.NoButton
+        closePolicy: Popup.CloseOnEscape
+        width: Math.min(640, parent ? parent.width - 48 : 640)
+        height: Math.min(460, parent ? parent.height - 48 : 460)
+        x: parent ? (parent.width - width) / 2 : 0
+        y: parent ? (parent.height - height) / 2 : 0
+        padding: 0
+
+        onOpened: previewSection.generatePreview()
+
+        background: Rectangle {
+            color: Theme.cardSurface
+            border.color: Theme.border
+            border.width: 1
+            radius: Theme.dialogRadius
+        }
+
+        header: Item {
+            implicitHeight: previewHdrLabel.implicitHeight + Theme.spacingLarge * 1.5
+            LLOLabel {
+                id: previewHdrLabel
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: Theme.spacingLarge
+                anchors.rightMargin: Theme.spacingLarge
+                text: requestPreviewDialog.title
+                font: Theme.body
+                color: Theme.textPrimary
+            }
+        }
+
+        contentItem: RequestParamsSection {
+            id: previewSection
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: Theme.spacingLarge
+            anchors.rightMargin: Theme.spacingLarge
+            targetProviderId: root.selectedIndex >= 0 ? root.editingProviderId : ""
+            targetModelId: root.selectedIndex >= 0 ? root.editingModelId : ""
+        }
+
+        footer: Item {
+            implicitHeight: previewCloseBtn.implicitHeight + Theme.spacingLarge * 1.5
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: Theme.spacingLarge
+                anchors.rightMargin: Theme.spacingLarge
+                Item { Layout.fillWidth: true }
+                LLOButton {
+                    id: previewCloseBtn
+                    text: qsTr("Закрыть")
+                    activeFocusOnTab: true
+                    Accessible.name: qsTr("Закрыть окно предпросмотра")
+                    onClicked: requestPreviewDialog.close()
                 }
             }
         }

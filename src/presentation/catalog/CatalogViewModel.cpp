@@ -256,7 +256,7 @@ bool CatalogViewModel::loadProviders()
         rec.origin = obj.value(QStringLiteral("origin")).toString();
         rec.auth = obj.value(QStringLiteral("auth")).toString(QStringLiteral("none"));
         rec.headerName = obj.value(QStringLiteral("headerName")).toString();
-        rec.timeoutSec = obj.value(QStringLiteral("timeoutSec")).toInt(30);
+        rec.timeoutSec = obj.value(QStringLiteral("timeoutSec")).toInt(300);
         rec.enabled = obj.value(QStringLiteral("enabled")).toBool(true);
         rec.trustedOrigin = obj.value(QStringLiteral("trustedOrigin")).toString();
         rec.credentialRef = obj.value(QStringLiteral("credentialRef")).toString(credentialRefFor(rec.id));
@@ -430,7 +430,7 @@ QVariantMap CatalogViewModel::saveProvider(const QVariantMap &form)
     const QString origin = form.value(QStringLiteral("origin")).toString().trimmed();
     const QString auth = form.value(QStringLiteral("auth"), QStringLiteral("none")).toString().trimmed();
     const QString headerName = form.value(QStringLiteral("headerName")).toString().trimmed();
-    const int timeoutSec = form.value(QStringLiteral("timeoutSec"), 30).toInt();
+    const int timeoutSec = form.value(QStringLiteral("timeoutSec"), 300).toInt();
     const bool enabled = form.value(QStringLiteral("enabled"), true).toBool();
 
     if (id.isEmpty()) {
