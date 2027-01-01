@@ -6,7 +6,7 @@ import QtQuick.Layouts
 
 import GladMediaGen
 
-import "../Common"
+import GladUI
 
 Rectangle {
     id: cardRoot
@@ -73,7 +73,7 @@ Rectangle {
                 visible: cardRoot.prompt.length > 0
                 implicitHeight: promptText.implicitHeight
 
-                LLOLabel {
+                GladLabel {
                     id: promptText
                     width: parent.width
                     text: cardRoot.prompt
@@ -120,7 +120,7 @@ Rectangle {
                 implicitHeight: statusLabel.implicitHeight + 4
                 implicitWidth: statusLabel.implicitWidth + 10
 
-                LLOLabel {
+                GladLabel {
                     id: statusLabel
                     anchors.centerIn: parent
                     text: cardRoot.stateLabel
@@ -173,7 +173,7 @@ Rectangle {
                         implicitHeight: attText.implicitHeight + 3
                         implicitWidth: attText.implicitWidth + 8
 
-                        LLOLabel {
+                        GladLabel {
                             id: attText
                             anchors.centerIn: parent
                             text: attChip.modelData.tag + (attChip.modelData.missing ? " !" : "")
@@ -205,7 +205,7 @@ Rectangle {
             radius: Theme.radius
             implicitHeight: errText.implicitHeight + Theme.spacingSmall * 2
 
-            LLOLabel {
+            GladLabel {
                 id: errText
                 anchors.fill: parent
                 anchors.margins: Theme.spacingSmall
@@ -241,7 +241,7 @@ Rectangle {
                         anchors.margins: Theme.spacingSmall
                         spacing: Theme.spacingSmall
 
-                        LLOLabel {
+                        GladLabel {
                             Layout.fillWidth: true
                             text: qsTr("Файл недоступен: %1").arg(outCol.modelData.absPath)
                             font: Theme.monoSmall
@@ -249,7 +249,7 @@ Rectangle {
                             wrapMode: Text.WrapAnywhere
                         }
 
-                        LLOButton {
+                        GladButton {
                             text: qsTr("Найти файл…")
                             activeFocusOnTab: true
                             Accessible.name: qsTr("Найти и проверить файл по хешу")
@@ -404,7 +404,7 @@ Rectangle {
                         text: cardRoot.durationText
                     }
 
-                    LLOLabel {
+                    GladLabel {
                         Layout.leftMargin: Theme.spacingTiny
                         text: cardRoot.createdLocalText
                         font: Theme.caption
@@ -441,7 +441,7 @@ Rectangle {
                 onClicked: cardRoot.deleteEntryRequested(cardRoot.requestId)
             }
 
-            LLOButton {
+            GladButton {
                 implicitHeight: Theme.controlHeight
                 leftPadding: Theme.spacingMedium
                 rightPadding: Theme.spacingMedium
@@ -451,7 +451,7 @@ Rectangle {
                 onClicked: History.requestStopTracking(cardRoot.requestId)
             }
 
-            LLOButton {
+            GladButton {
                 implicitHeight: Theme.controlHeight
                 leftPadding: Theme.spacingMedium
                 rightPadding: Theme.spacingMedium
@@ -484,7 +484,7 @@ Rectangle {
                 text: cardRoot.durationText
             }
 
-            LLOLabel {
+            GladLabel {
                 Layout.leftMargin: Theme.spacingTiny
                 text: cardRoot.createdLocalText
                 font: Theme.caption
@@ -508,7 +508,7 @@ Rectangle {
         ToolTip.text: pillRoot.tooltip
         ToolTip.delay: 300
 
-        LLOLabel {
+        GladLabel {
             id: pillLabel
             anchors.centerIn: parent
             text: pillRoot.text

@@ -7,7 +7,7 @@ import QtQuick.Layouts
 
 import GladMediaGen
 
-import "../Common"
+import GladUI
 
 Dialog {
     id: dialogRoot
@@ -50,7 +50,7 @@ Dialog {
 
     header: Item {
         implicitHeight: headerLabel.implicitHeight + Theme.spacingLarge * 1.5
-        LLOLabel {
+        GladLabel {
             id: headerLabel
             anchors.left: parent.left
             anchors.right: parent.right
@@ -72,7 +72,7 @@ Dialog {
             Layout.rightMargin: Theme.spacingLarge
             spacing: Theme.spacingSmall
 
-            LLOLabel {
+            GladLabel {
                 text: qsTr("Название проекта")
                 font: Theme.bodySmall
                 color: Theme.textSecondary
@@ -99,7 +99,7 @@ Dialog {
                 }
             }
 
-            LLOLabel {
+            GladLabel {
                 Layout.topMargin: Theme.spacingSmall
                 text: qsTr("Родительский каталог")
                 font: Theme.bodySmall
@@ -129,7 +129,7 @@ Dialog {
                     }
                 }
 
-                LLOButton {
+                GladButton {
                     text: qsTr("Обзор…")
                     activeFocusOnTab: true
                     Accessible.name: qsTr("Выбрать родительский каталог")
@@ -137,7 +137,7 @@ Dialog {
                 }
             }
 
-            LLOLabel {
+            GladLabel {
                 Layout.fillWidth: true
                 Layout.topMargin: Theme.spacingSmall
                 text: qsTr("Будет создана новая папка:")
@@ -145,7 +145,7 @@ Dialog {
                 color: Theme.textMuted
             }
 
-            LLOLabel {
+            GladLabel {
                 Layout.fillWidth: true
                 text: Workspace.previewProjectPath(dialogRoot.parentFolder, titleField.text)
                 font: Theme.monoSmall

@@ -6,6 +6,7 @@ import QtQuick.Layouts
 
 import GladMediaGen
 
+import GladUI
 import "Common"
 import "Composer"
 import "History"
@@ -24,6 +25,17 @@ ApplicationWindow {
     visible: true
     title: AppShell.applicationTitle
     color: Theme.background
+
+    Binding {
+        target: Theme
+        property: "dark"
+        value: UiController.dark
+    }
+    Binding {
+        target: Theme
+        property: "language"
+        value: UiController.language
+    }
 
     property bool _restoringGeometry: true
     property bool _allowCloseWithActiveJobs: false
@@ -81,7 +93,7 @@ ApplicationWindow {
 
         header: Item {
             implicitHeight: closeHdrLabel.implicitHeight + Theme.spacingLarge * 1.5
-            LLOLabel {
+            GladLabel {
                 id: closeHdrLabel
                 anchors.left: parent.left
                 anchors.right: parent.right
@@ -94,7 +106,7 @@ ApplicationWindow {
             }
         }
 
-        contentItem: LLOLabel {
+        contentItem: GladLabel {
             leftPadding: Theme.spacingLarge
             rightPadding: Theme.spacingLarge
             wrapMode: Text.WordWrap
@@ -113,14 +125,14 @@ ApplicationWindow {
                 anchors.bottomMargin: Theme.spacing
                 spacing: Theme.spacing
 
-                LLOButton {
+                GladButton {
                     id: returnToWorkBtn
                     text: qsTr("Вернуться")
                     activeFocusOnTab: true
                     Accessible.name: text
                     onClicked: closeActiveJobsDialog.close()
                 }
-                LLOButton {
+                GladButton {
                     emphasis: true
                     text: qsTr("Сохранить и выйти")
                     activeFocusOnTab: true

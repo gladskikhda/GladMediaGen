@@ -55,6 +55,11 @@ gladmediagen_verify_single_qt_prefix(COMPONENTS ${GLADMEDIAGEN_QT6_COMPONENTS})
 
 qt_standard_project_setup(REQUIRES 6.10)
 
+set(GLADUI_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(GLADUI_BUILD_GALLERY OFF CACHE BOOL "" FORCE)
+set(GLADUI_INSTALL OFF CACHE BOOL "" FORCE)
+add_subdirectory(extern/gladui)
+
 add_subdirectory(src)
 
 if(BUILD_TESTING)

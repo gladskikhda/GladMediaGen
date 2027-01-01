@@ -6,6 +6,7 @@ import QtQuick.Layouts
 
 import GladMediaGen
 
+import GladUI
 // Aspect-ratio selector with proportional rectangle preview and description (gvg10).
 ComboBox {
     id: control

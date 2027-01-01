@@ -6,6 +6,7 @@ import QtQuick.Layouts
 
 import GladMediaGen
 
+import GladUI
 import "../Common"
 
 Item {
@@ -44,7 +45,7 @@ Item {
             Layout.preferredHeight: Theme.panelMenuHeight
             color: Theme.surface
 
-            LLOLabel {
+            GladLabel {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
@@ -78,7 +79,7 @@ Item {
                 width: parent.width - Theme.spacingLarge * 2
                 spacing: Theme.spacing
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     text: qsTr("Нет включённых моделей. Добавьте провайдера и профиль модели в настройках.")
@@ -87,7 +88,7 @@ Item {
                     wrapMode: Text.WordWrap
                 }
 
-                LLOButton {
+                GladButton {
                     Layout.fillWidth: true
                     implicitHeight: Theme.controlHeight
                     emphasis: true
@@ -120,12 +121,12 @@ Item {
                     Layout.fillWidth: true
                     spacing: Theme.spacingSmall
 
-                    LLOLabel {
+                    GladLabel {
                         text: qsTr("Провайдер")
                         font: Theme.bodySmall
                         color: Theme.textSecondary
                     }
-                    LLOComboBox {
+                    GladComboBox {
                         Layout.fillWidth: true
                         model: root.labelsFrom(Inspector.availableProviders)
                         currentIndex: root.indexOfId(Inspector.availableProviders, Inspector.selectedProviderId)
@@ -142,12 +143,12 @@ Item {
                     Layout.fillWidth: true
                     spacing: Theme.spacingSmall
 
-                    LLOLabel {
+                    GladLabel {
                         text: qsTr("Модель")
                         font: Theme.bodySmall
                         color: Theme.textSecondary
                     }
-                    LLOComboBox {
+                    GladComboBox {
                         Layout.fillWidth: true
                         model: root.labelsFrom(Inspector.availableModels)
                         currentIndex: root.indexOfId(Inspector.availableModels, Inspector.selectedModelId)
@@ -165,12 +166,12 @@ Item {
                     visible: Inspector.availableModes.length > 0
                     spacing: Theme.spacingSmall
 
-                    LLOLabel {
+                    GladLabel {
                         text: qsTr("Режим")
                         font: Theme.bodySmall
                         color: Theme.textSecondary
                     }
-                    LLOComboBox {
+                    GladComboBox {
                         Layout.fillWidth: true
                         model: root.labelsFrom(Inspector.availableModes)
                         currentIndex: root.indexOfId(Inspector.availableModes, Inspector.selectedMode)
@@ -207,7 +208,7 @@ Item {
                                                                 && (fieldCol.modelData.key === "duration"
                                                                     || fieldCol.modelData.key === "seconds")
 
-                        LLOLabel {
+                        GladLabel {
                             visible: fieldCol.modelData.type !== "bool" && !fieldCol.isDurationField
                             text: fieldCol.modelData.label
                                   + (fieldCol.modelData.required ? " *" : "")
@@ -238,7 +239,7 @@ Item {
                         }
 
                         // enum (generic)
-                        LLOComboBox {
+                        GladComboBox {
                             Layout.fillWidth: true
                             visible: fieldCol.modelData.type === "enum" && !fieldCol.isAspectField
                             model: fieldCol.modelData.options !== undefined ? fieldCol.modelData.options : []
@@ -273,7 +274,7 @@ Item {
                         }
 
                         // int (generic)
-                        LLOSpinBox {
+                        GladSpinBox {
                             Layout.fillWidth: true
                             visible: fieldCol.modelData.type === "int" && !fieldCol.isDurationField
                             from: fieldCol.modelData.hasMin ? Math.round(fieldCol.modelData.min) : 0
@@ -286,7 +287,7 @@ Item {
                         }
 
                         // bool
-                        LLOCheckBox {
+                        GladCheckBox {
                             visible: fieldCol.modelData.type === "bool"
                             text: fieldCol.modelData.label
                             checked: fieldCol.modelData.value === true
@@ -324,7 +325,7 @@ Item {
                         }
 
                         // Inline field error
-                        LLOLabel {
+                        GladLabel {
                             Layout.fillWidth: true
                             visible: fieldCol.modelData.error !== undefined && fieldCol.modelData.error.length > 0
                             text: fieldCol.modelData.error !== undefined ? fieldCol.modelData.error : ""
@@ -349,7 +350,7 @@ Item {
                         radius: Theme.radius
                         implicitHeight: warnLabel.implicitHeight + (warnBox.calmHint ? Theme.spacingTiny : Theme.spacingSmall * 2)
 
-                        LLOLabel {
+                        GladLabel {
                             id: warnLabel
                             anchors.fill: parent
                             anchors.margins: warnBox.calmHint ? 0 : Theme.spacingSmall
@@ -379,7 +380,7 @@ Item {
                 color: Theme.divider
             }
 
-            LLOButton {
+            GladButton {
                 anchors.fill: parent
                 anchors.margins: Theme.spacing
                 implicitHeight: Theme.controlHeight

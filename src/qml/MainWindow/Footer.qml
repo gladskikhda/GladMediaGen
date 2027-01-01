@@ -6,7 +6,7 @@ import QtQuick.Layouts
 
 import GladMediaGen
 
-import "../Common"
+import GladUI
 
 Rectangle {
     id: footerRoot
@@ -32,7 +32,7 @@ Rectangle {
         anchors.rightMargin: Theme.spacingMedium
         spacing: Theme.spacingMedium
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             text: footerRoot.chatPath
             font: Theme.caption
@@ -42,14 +42,14 @@ Rectangle {
             Accessible.name: text
         }
 
-        LLOLabel {
+        GladLabel {
             text: qsTr("Задачи: %1").arg(footerRoot.activeJobCount)
             font: Theme.caption
             color: Theme.textSecondary
             Accessible.name: text
         }
 
-        LLOLabel {
+        GladLabel {
             text: footerRoot.draftState
             font: Theme.caption
             color: Theme.textMuted

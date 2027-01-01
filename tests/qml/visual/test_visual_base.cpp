@@ -7,7 +7,7 @@
 
 #include "TempDirGuard.h"
 #include "presentation/UiController.h"
-#include "presentation/WindowPlacement.h"
+#include "gladui/WindowPlacement.h"
 
 using namespace gladmediagen;
 
@@ -17,7 +17,7 @@ class TestVisualBase : public QObject {
 private slots:
     void testWindowPlacementMultiMonitorAndDisconnectedScreen()
     {
-        using WP = presentation::WindowPlacement;
+        using WP = gladui::WindowPlacement;
         const QList<WP::Screen> dualScreens = {
             {QRect(0, 0, 1920, 1080), QRect(0, 24, 1920, 1056), true},
             {QRect(1920, 0, 1920, 1080), QRect(1920, 24, 1920, 1056), false},

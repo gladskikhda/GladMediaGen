@@ -6,7 +6,7 @@ import QtQuick.Layouts
 
 import GladMediaGen
 
-import "../Common"
+import GladUI
 
 Rectangle {
     id: cardRoot

@@ -216,9 +216,10 @@ private slots:
     void testSettingsQmlAuditAndSmokeLaunch()
     {
         const QString qmlRoot = QString::fromUtf8(QML_SOURCE_DIR);
+        const QString gladuiQmlRoot = QString::fromUtf8(GLADUI_QML_DIR);
         const QStringList files = {
             QDir(qmlRoot).filePath(QStringLiteral("Common/AspectRatioComboBox.qml")),
-            QDir(qmlRoot).filePath(QStringLiteral("Common/SliderNumberField.qml")),
+            QDir(gladuiQmlRoot).filePath(QStringLiteral("SliderNumberField.qml")),
             QDir(qmlRoot).filePath(QStringLiteral("Inspector/InspectorPanel.qml")),
             QDir(qmlRoot).filePath(QStringLiteral("Settings/SettingsWindow.qml")),
             QDir(qmlRoot).filePath(QStringLiteral("Settings/ProvidersSection.qml")),
@@ -238,9 +239,9 @@ private slots:
             QVERIFY2(!multiArgRe.match(text).hasMatch(), qPrintable(path));
         }
 
-        // Regression: LLOSpinBox stepper arrows must emit valueModified() so inspector updates draft values.
+        // Regression: GladSpinBox stepper arrows must emit valueModified() so inspector updates draft values.
         {
-            QFile spinFile(QDir(qmlRoot).filePath(QStringLiteral("Common/LLOSpinBox.qml")));
+            QFile spinFile(QDir(gladuiQmlRoot).filePath(QStringLiteral("GladSpinBox.qml")));
             QVERIFY(spinFile.open(QIODevice::ReadOnly));
             const QString spinText = QString::fromUtf8(spinFile.readAll());
             QVERIFY(spinText.contains(QStringLiteral("arrow.box.valueModified()")));
@@ -248,7 +249,7 @@ private slots:
 
         // Regression: SliderNumberField must have explicit height and commit on release so drags never drop grab.
         {
-            QFile sliderFile(QDir(qmlRoot).filePath(QStringLiteral("Common/SliderNumberField.qml")));
+            QFile sliderFile(QDir(gladuiQmlRoot).filePath(QStringLiteral("SliderNumberField.qml")));
             QVERIFY(sliderFile.open(QIODevice::ReadOnly));
             const QString sliderText = QString::fromUtf8(sliderFile.readAll());
             QVERIFY(sliderText.contains(QStringLiteral("Layout.preferredHeight: 24")));

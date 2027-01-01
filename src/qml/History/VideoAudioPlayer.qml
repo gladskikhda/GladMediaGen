@@ -7,7 +7,7 @@ import QtMultimedia
 
 import GladMediaGen
 
-import "../Common"
+import GladUI
 
 // Lazy-loaded inline media player: zero autoplay, single active instance across feed,
 // automatically stopped and destroyed when scrolled out of view or collapsed.
@@ -125,7 +125,7 @@ Rectangle {
             color: Theme.textSecondary
         }
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             text: qsTr("Аудио") + (root.formattedSize.length > 0 ? " · " + root.formattedSize : "")
             font: Theme.bodySmall
@@ -199,14 +199,14 @@ Rectangle {
                         visible: loadedRoot.hasPlaybackError
                         spacing: Theme.spacingSmall
 
-                        LLOLabel {
+                        GladLabel {
                             Layout.fillWidth: true
                             text: loadedRoot.errorText
                             font: Theme.caption
                             color: Theme.error
                             wrapMode: Text.WordWrap
                         }
-                        LLOButton {
+                        GladButton {
                             implicitHeight: Theme.controlHeight
                             leftPadding: Theme.spacing
                             rightPadding: Theme.spacing
@@ -235,7 +235,7 @@ Rectangle {
                             }
                         }
 
-                        LLOLabel {
+                        GladLabel {
                             text: root.formatMs(mediaPlayer.position) + " / " + root.formatMs(mediaPlayer.duration)
                             font: Theme.monoSmall
                             color: Theme.textSecondary

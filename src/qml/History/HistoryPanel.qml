@@ -7,7 +7,7 @@ import QtQuick.Layouts
 
 import GladMediaGen
 
-import "../Common"
+import GladUI
 
 Item {
     id: panelRoot
@@ -76,7 +76,7 @@ Item {
             Layout.preferredHeight: Theme.panelMenuHeight
             color: Theme.surface
 
-            LLOLabel {
+            GladLabel {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
@@ -110,7 +110,7 @@ Item {
             radius: Theme.radius
             implicitHeight: roLabel.implicitHeight + Theme.spacing * 2
 
-            LLOLabel {
+            GladLabel {
                 id: roLabel
                 anchors.fill: parent
                 anchors.margins: Theme.spacing
@@ -139,7 +139,7 @@ Item {
                 anchors.margins: Theme.spacingSmall
                 spacing: Theme.spacingSmall
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     text: History.lastError
                     font: Theme.caption
@@ -196,7 +196,7 @@ Item {
                     height: History.hasMoreOlder ? loadOlderBtn.implicitHeight + Theme.spacingMedium : 0
                     visible: History.hasMoreOlder
 
-                    LLOButton {
+                    GladButton {
                         id: loadOlderBtn
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.top: parent.top
@@ -246,7 +246,7 @@ Item {
             }
 
             // Floating jump-to-latest pill when scrolled up or new result arrived
-            LLOButton {
+            GladButton {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: Theme.spacingMedium

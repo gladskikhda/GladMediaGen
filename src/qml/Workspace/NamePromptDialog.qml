@@ -6,7 +6,7 @@ import QtQuick.Layouts
 
 import GladMediaGen
 
-import "../Common"
+import GladUI
 
 Dialog {
     id: dialogRoot
@@ -55,7 +55,7 @@ Dialog {
 
     header: Item {
         implicitHeight: headerLabel.implicitHeight + Theme.spacingLarge * 1.5
-        LLOLabel {
+        GladLabel {
             id: headerLabel
             anchors.left: parent.left
             anchors.right: parent.right

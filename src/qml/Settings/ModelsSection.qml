@@ -7,7 +7,7 @@ import QtQuick.Layouts
 
 import GladMediaGen
 
-import "../Common"
+import GladUI
 
 Item {
     id: root
@@ -89,7 +89,7 @@ Item {
                 Layout.preferredHeight: Theme.controlHeight
                 spacing: Theme.spacingSmall
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     text: qsTr("Каталог моделей")
                     font: Theme.bodySmall
@@ -98,7 +98,7 @@ Item {
                     elide: Text.ElideRight
                 }
 
-                LLOButton {
+                GladButton {
                     implicitHeight: Theme.controlHeight
                     leftPadding: Theme.spacing
                     rightPadding: Theme.spacing
@@ -147,7 +147,7 @@ Item {
                         }
                         contentItem: ColumnLayout {
                             spacing: 1
-                            LLOLabel {
+                            GladLabel {
                                 Layout.fillWidth: true
                                 text: mRow.modelData.modelId
                                 font: Theme.bodySmall
@@ -155,7 +155,7 @@ Item {
                                 wrapMode: Text.NoWrap
                                 elide: Text.ElideRight
                             }
-                            LLOLabel {
+                            GladLabel {
                                 Layout.fillWidth: true
                                 text: qsTr("%1 · r%2 · %3")
                                       .arg(mRow.modelData.providerId)
@@ -170,7 +170,7 @@ Item {
                     }
                 }
 
-                LLOLabel {
+                GladLabel {
                     anchors.centerIn: parent
                     visible: Catalog.profiles.length === 0
                     text: qsTr("Нет моделей")
@@ -183,7 +183,7 @@ Item {
                 Layout.fillWidth: true
                 spacing: Theme.spacingSmall
 
-                LLOButton {
+                GladButton {
                     Layout.fillWidth: true
                     implicitHeight: Theme.controlHeight
                     leftPadding: Theme.spacingSmall
@@ -195,7 +195,7 @@ Item {
                     onClicked: root.loadTemplate("image")
                 }
 
-                LLOButton {
+                GladButton {
                     Layout.fillWidth: true
                     implicitHeight: Theme.controlHeight
                     leftPadding: Theme.spacingSmall
@@ -220,7 +220,7 @@ Item {
                 Layout.preferredHeight: Theme.controlHeight
                 spacing: Theme.spacingSmall
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 40
                     text: qsTr("Профиль модели (JSON v1)")
@@ -230,7 +230,7 @@ Item {
                     elide: Text.ElideRight
                 }
 
-                LLOButton {
+                GladButton {
                     implicitHeight: Theme.controlHeight
                     leftPadding: Theme.spacing
                     rightPadding: Theme.spacing
@@ -244,7 +244,7 @@ Item {
                     onClicked: requestPreviewDialog.open()
                 }
 
-                LLOButton {
+                GladButton {
                     implicitHeight: Theme.controlHeight
                     leftPadding: Theme.spacing
                     rightPadding: Theme.spacing
@@ -284,7 +284,7 @@ Item {
                 }
             }
 
-            LLOLabel {
+            GladLabel {
                 Layout.fillWidth: true
                 visible: root.formError.length > 0
                 text: root.formError
@@ -297,7 +297,7 @@ Item {
                 Layout.fillWidth: true
                 spacing: Theme.spacingSmall
 
-                LLOButton {
+                GladButton {
                     implicitHeight: Theme.controlHeight
                     leftPadding: Theme.spacingMedium
                     rightPadding: Theme.spacingMedium
@@ -309,7 +309,7 @@ Item {
                     onClicked: root.saveJson()
                 }
 
-                LLOButton {
+                GladButton {
                     implicitHeight: Theme.controlHeight
                     leftPadding: Theme.spacing
                     rightPadding: Theme.spacing
@@ -325,7 +325,7 @@ Item {
                     }
                 }
 
-                LLOButton {
+                GladButton {
                     implicitHeight: Theme.controlHeight
                     leftPadding: Theme.spacing
                     rightPadding: Theme.spacing
@@ -343,7 +343,7 @@ Item {
 
                 Item { Layout.fillWidth: true }
 
-                LLOButton {
+                GladButton {
                     implicitHeight: Theme.controlHeight
                     leftPadding: Theme.spacing
                     rightPadding: Theme.spacing
@@ -390,7 +390,7 @@ Item {
 
         header: Item {
             implicitHeight: previewHdrLabel.implicitHeight + Theme.spacingLarge * 1.5
-            LLOLabel {
+            GladLabel {
                 id: previewHdrLabel
                 anchors.left: parent.left
                 anchors.right: parent.right
@@ -420,7 +420,7 @@ Item {
                 anchors.leftMargin: Theme.spacingLarge
                 anchors.rightMargin: Theme.spacingLarge
                 Item { Layout.fillWidth: true }
-                LLOButton {
+                GladButton {
                     id: previewCloseBtn
                     implicitHeight: Theme.controlHeight
                     leftPadding: Theme.spacingLarge

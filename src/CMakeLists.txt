@@ -110,6 +110,7 @@ target_include_directories(gladmediagen_http PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}
 target_link_libraries(gladmediagen_http PUBLIC
     gladmediagen_domain
     gladmediagen_config
+    GladUI::gladui
     Qt6::Core
     Qt6::Network
 )
@@ -150,8 +151,6 @@ qt_add_library(gladmediagen_presentation STATIC
     presentation/AppShellViewModel.cpp
     presentation/UiController.h
     presentation/UiController.cpp
-    presentation/WindowPlacement.h
-    presentation/WindowPlacement.cpp
     presentation/workspace/WorkspaceTreeModel.h
     presentation/workspace/WorkspaceTreeModel.cpp
     presentation/workspace/WorkspaceViewModel.h
@@ -176,6 +175,7 @@ target_link_libraries(gladmediagen_presentation PUBLIC
     gladmediagen_media
     gladmediagen_catalog
     gladmediagen_config
+    GladUI::gladui
     Qt6::Core
     Qt6::Gui
     Qt6::Qml
@@ -202,36 +202,12 @@ qt_add_executable(gladmediagen
     "${CMAKE_SOURCE_DIR}/resources/resources.qrc"
 )
 
-file(GLOB UI_ICON_FILES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/resources/icons/ui/*.svg")
-qt_add_resources(gladmediagen "ui_icons"
-    PREFIX "/icons/ui"
-    BASE "${CMAKE_SOURCE_DIR}/resources/icons/ui"
-    FILES ${UI_ICON_FILES}
-)
-
 set(GLADMEDIAGEN_QML_FILES
-    qml/Theme.qml
     qml/Main.qml
     qml/MainWindow/Header.qml
     qml/MainWindow/Footer.qml
-    qml/Common/DialogButtons.qml
-    qml/Common/Icon.qml
-    qml/Common/IconToolButton.qml
-    qml/Common/LLOButton.qml
-    qml/Common/LLOCheckBox.qml
-    qml/Common/LLOComboBox.qml
-    qml/Common/LLOLabel.qml
-    qml/Common/LLORadioButton.qml
-    qml/Common/LLOSpinBox.qml
     qml/Common/AspectRatioComboBox.qml
-    qml/Common/SliderNumberField.qml
-    qml/Common/ParamsTableEditor.qml
     qml/Common/RerunConfirmDialog.qml
-    qml/Common/SecretKeyField.qml
-    qml/Common/SegmentedControl.qml
-    qml/Common/SettingsFooter.qml
-    qml/Common/SettingsSurface.qml
-    qml/Common/SettingsTabBar.qml
     qml/Composer/AttachmentCard.qml
     qml/Composer/FramesSlotsBar.qml
     qml/Composer/ComposerPanel.qml
@@ -245,7 +221,6 @@ set(GLADMEDIAGEN_QML_FILES
     qml/Settings/ModelsSection.qml
     qml/Settings/ProvidersSection.qml
     qml/Settings/RequestParamsSection.qml
-    qml/Settings/SettingsSectionNav.qml
     qml/Settings/SettingsWindow.qml
     qml/Workspace/CreateProjectDialog.qml
     qml/Workspace/NamePromptDialog.qml
@@ -259,12 +234,13 @@ foreach(_qml IN LISTS GLADMEDIAGEN_QML_FILES)
         PROPERTIES QT_RESOURCE_ALIAS "${_alias}")
 endforeach()
 
-set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/qml/Theme.qml"
-    PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
-
 qt_add_qml_module(gladmediagen
     URI GladMediaGen
     VERSION 1.0
+    DEPENDENCIES
+        GladUI
+    IMPORT_PATH
+        "${CMAKE_BINARY_DIR}/extern/gladui"
     QML_FILES ${GLADMEDIAGEN_QML_FILES}
 )
 
@@ -273,6 +249,8 @@ option(GLADMEDIAGEN_MACOS_APP_BUNDLE "Build macOS .app bundle" OFF)
 target_link_libraries(gladmediagen PRIVATE
     gladmediagen_composition
     gladmediagen_presentation
+    GladUI::gladui
+    GladUI::gladuiplugin
     Qt6::Core
     Qt6::Gui
     Qt6::Widgets

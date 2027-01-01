@@ -1,0 +1,3 @@
+[submodule "extern/gladui"]
+	path = extern/gladui
+	url = https://github.com/gladskikhda/GladUI

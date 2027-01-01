@@ -7,7 +7,7 @@ import QtQuick.Layouts
 
 import GladMediaGen
 
-import "../Common"
+import GladUI
 
 Item {
     id: barRoot

@@ -5,6 +5,7 @@ import QtQuick.Controls
 
 import GladMediaGen
 
+import GladUI
 // Adapted from GladOCR@d3c9d4fdba4748b512d29a958222168f8eacbb95:
 // src/qml/Common/RerunConfirmDialog.qml — adjusted to R04 semantics:
 // Yes / No, default No, Esc = No.
@@ -33,7 +34,7 @@ Dialog {
         radius: Theme.dialogRadius
     }
 
-    contentItem: LLOLabel {
+    contentItem: GladLabel {
         text: root.prompt
         wrapMode: Text.WordWrap
         Accessible.name: text
@@ -44,7 +45,7 @@ Dialog {
             color: "transparent"
         }
 
-        LLOButton {
+        GladButton {
             id: yesButton
             text: qsTr("Да")
             activeFocusOnTab: true
@@ -55,7 +56,7 @@ Dialog {
             }
         }
 
-        LLOButton {
+        GladButton {
             id: noButton
             text: qsTr("Нет")
             emphasis: true

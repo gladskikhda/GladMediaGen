@@ -2,11 +2,9 @@
 #include <QCommandLineParser>
 #include <QCoreApplication>
 #include <QDir>
-#include <QFont>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlEngine>
-#include <QQuickStyle>
 #include <QStandardPaths>
 #include <QTimer>
 
@@ -16,7 +14,9 @@
 #include "media/MediaStore.h"
 #include "presentation/AppShellViewModel.h"
 #include "presentation/UiController.h"
-#include "presentation/WindowPlacement.h"
+#include "gladui/ModuleResources.h"
+#include "gladui/VisualDefaults.h"
+#include "gladui/WindowPlacement.h"
 #include "presentation/catalog/CatalogViewModel.h"
 #include "presentation/catalog/InspectorViewModel.h"
 #include "presentation/composer/ComposerViewModel.h"
@@ -25,34 +25,13 @@
 #include "storage/ChatStore.h"
 #include "storage/WorkspaceStore.h"
 
-namespace {
-
-void applyUiFont(QGuiApplication &app)
-{
-#ifdef Q_OS_MACOS
-    // Leave macOS default system font (.AppleSystemUIFont / San Francisco) untouched
-    // to avoid QPA font alias scanning cost and missing "SF Pro Text" warnings.
-    Q_UNUSED(app);
-#elif defined(Q_OS_WIN)
-    QFont uiFont;
-    uiFont.setFamilies({QStringLiteral("Segoe UI")});
-    app.setFont(uiFont);
-#else
-    QFont uiFont;
-    uiFont.setFamilies({QStringLiteral("Ubuntu"), QStringLiteral("Cantarell"), QStringLiteral("Roboto")});
-    app.setFont(uiFont);
-#endif
-}
-
-}  // namespace
-
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
     QCoreApplication::setOrganizationName(QStringLiteral("gladmediagen"));
     QCoreApplication::setApplicationName(QStringLiteral("GladMediaGen"));
-    QQuickStyle::setStyle(QStringLiteral("Fusion"));
-    applyUiFont(app);
+    gladuiInitResources();
+    gladui::applyVisualStyle(app);
 
     QCommandLineParser parser;
     parser.setApplicationDescription(QStringLiteral("GladMediaGen"));
@@ -111,7 +90,7 @@ int main(int argc, char *argv[])
         context.clock(), context.idGenerator(),
         workspaceVm, composerVm, catalogVm, inspectorVm, historyVm,
         parser.isSet(demoOption));
-    gladmediagen::presentation::WindowPlacement windowPlacement;
+    gladui::WindowPlacement windowPlacement;
 
     studioController.recoverStartupJobs();
     if (parser.isSet(demoOption))

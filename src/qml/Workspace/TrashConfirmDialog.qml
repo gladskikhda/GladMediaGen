@@ -6,7 +6,7 @@ import QtQuick.Layouts
 
 import GladMediaGen
 
-import "../Common"
+import GladUI
 
 Dialog {
     id: dialogRoot
@@ -60,7 +60,7 @@ Dialog {
 
     header: Item {
         implicitHeight: headerLabel.implicitHeight + Theme.spacingLarge * 1.5
-        LLOLabel {
+        GladLabel {
             id: headerLabel
             anchors.left: parent.left
             anchors.right: parent.right
@@ -82,7 +82,7 @@ Dialog {
             Layout.rightMargin: Theme.spacingLarge
             spacing: Theme.spacingSmall
 
-            LLOLabel {
+            GladLabel {
                 Layout.fillWidth: true
                 text: dialogRoot.targetTitle
                 font: Theme.body
@@ -90,7 +90,7 @@ Dialog {
                 wrapMode: Text.Wrap
             }
 
-            LLOLabel {
+            GladLabel {
                 Layout.fillWidth: true
                 text: qsTr("Путь: %1").arg(dialogRoot.targetPath)
                 font: Theme.monoSmall
@@ -103,7 +103,7 @@ Dialog {
                 Layout.fillWidth: true
                 spacing: Theme.spacingLarge
 
-                LLOLabel {
+                GladLabel {
                     text: dialogRoot.targetIsProject
                           ? qsTr("Чатов: %1").arg(dialogRoot.targetChatCount)
                           : qsTr("Объект: 1 чат")
@@ -111,14 +111,14 @@ Dialog {
                     color: Theme.textSecondary
                 }
 
-                LLOLabel {
+                GladLabel {
                     text: qsTr("Размер: %1").arg(dialogRoot.targetFormattedSize)
                     font: Theme.bodySmall
                     color: Theme.textSecondary
                 }
             }
 
-            LLOLabel {
+            GladLabel {
                 Layout.fillWidth: true
                 text: qsTr("Папка будет перемещена в системную корзину. При отказе корзины безвозвратное удаление не выполняется. Исходные файлы вне проекта не затрагиваются.")
                 font: Theme.caption
@@ -140,14 +140,14 @@ Dialog {
                     anchors.margins: Theme.spacing
                     spacing: Theme.spacingTiny
 
-                    LLOLabel {
+                    GladLabel {
                         Layout.fillWidth: true
                         text: qsTr("Удаление заблокировано")
                         font: Theme.bodySmall
                         color: Theme.error
                     }
 
-                    LLOLabel {
+                    GladLabel {
                         Layout.fillWidth: true
                         text: dialogRoot.targetBlockReason
                         font: Theme.caption
@@ -155,7 +155,7 @@ Dialog {
                         wrapMode: Text.WordWrap
                     }
 
-                    LLOLabel {
+                    GladLabel {
                         Layout.fillWidth: true
                         visible: dialogRoot.targetUnknownFiles.length > 0
                         text: dialogRoot.targetUnknownFiles.slice(0, 6).join("\n")
@@ -186,7 +186,7 @@ Dialog {
 
             Item { Layout.fillWidth: true }
 
-            LLOButton {
+            GladButton {
                 id: cancelButton
                 text: qsTr("Отмена")
                 activeFocusOnTab: true
@@ -194,7 +194,7 @@ Dialog {
                 onClicked: dialogRoot.close()
             }
 
-            LLOButton {
+            GladButton {
                 text: qsTr("Переместить в корзину")
                 enabled: !dialogRoot.targetBlocked
                 activeFocusOnTab: true

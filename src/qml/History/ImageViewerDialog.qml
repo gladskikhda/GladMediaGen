@@ -6,7 +6,7 @@ import QtQuick.Layouts
 
 import GladMediaGen
 
-import "../Common"
+import GladUI
 
 // Independent preview window (gvg01); zoom/pan logic adapted from GladOCR@d3c9d4fdba4748b512d29a958222168f8eacbb95.
 Window {
@@ -103,7 +103,7 @@ Window {
                 anchors.rightMargin: Theme.spacingMedium
                 spacing: Theme.spacingSmall
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     text: viewerRoot.titleText
                     font: Theme.bodySmall
@@ -112,7 +112,7 @@ Window {
                     elide: Text.ElideMiddle
                 }
 
-                LLOButton {
+                GladButton {
                     implicitWidth: Theme.controlHeight
                     implicitHeight: Theme.controlHeight
                     text: "−"
@@ -120,14 +120,14 @@ Window {
                     Accessible.name: qsTr("Уменьшить масштаб")
                     onClicked: viewerRoot.adjustZoom(0.8)
                 }
-                LLOLabel {
+                GladLabel {
                     Layout.preferredWidth: 46
                     horizontalAlignment: Text.AlignHCenter
                     text: Math.round(viewerRoot.zoom * 100) + "%"
                     font: Theme.caption
                     color: Theme.textSecondary
                 }
-                LLOButton {
+                GladButton {
                     implicitWidth: Theme.controlHeight
                     implicitHeight: Theme.controlHeight
                     text: "+"
@@ -135,7 +135,7 @@ Window {
                     Accessible.name: qsTr("Увеличить масштаб")
                     onClicked: viewerRoot.adjustZoom(1.25)
                 }
-                LLOButton {
+                GladButton {
                     implicitHeight: Theme.controlHeight
                     leftPadding: Theme.spacingMedium
                     rightPadding: Theme.spacingMedium
@@ -228,7 +228,7 @@ Window {
                 anchors.rightMargin: Theme.spacingMedium
                 spacing: Theme.spacing
 
-                LLOButton {
+                GladButton {
                     implicitHeight: Theme.controlHeight
                     leftPadding: Theme.spacingMedium
                     rightPadding: Theme.spacingMedium
@@ -237,7 +237,7 @@ Window {
                     Accessible.name: text
                     onClicked: viewerRoot.revealRequested(viewerRoot.absPath)
                 }
-                LLOButton {
+                GladButton {
                     implicitHeight: Theme.controlHeight
                     leftPadding: Theme.spacingMedium
                     rightPadding: Theme.spacingMedium
@@ -247,7 +247,7 @@ Window {
                     onClicked: viewerRoot.exportRequested(viewerRoot.outputId)
                 }
                 Item { Layout.fillWidth: true }
-                LLOButton {
+                GladButton {
                     implicitHeight: Theme.controlHeight
                     leftPadding: Theme.spacingLarge
                     rightPadding: Theme.spacingLarge

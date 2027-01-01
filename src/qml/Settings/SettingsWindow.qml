@@ -6,7 +6,7 @@ import QtQuick.Layouts
 
 import GladMediaGen
 
-import "../Common"
+import GladUI
 
 Window {
     id: settingsWin
@@ -74,7 +74,7 @@ Window {
                     Layout.fillWidth: true
                     spacing: Theme.spacing
 
-                    LLOLabel {
+                    GladLabel {
                         Layout.fillWidth: true
                         text: sectionNav.currentSectionTitle
                         font.pixelSize: Theme.subheadingSize
@@ -105,7 +105,7 @@ Window {
                         anchors.margins: Theme.spacingSmall
                         spacing: Theme.spacingSmall
 
-                        LLOLabel {
+                        GladLabel {
                             Layout.fillWidth: true
                             text: Catalog.lastError.length > 0 ? Catalog.lastError : Catalog.lastNotice
                             font: Theme.caption
@@ -141,7 +141,7 @@ Window {
 
             Item { Layout.fillWidth: true }
 
-            LLOButton {
+            GladButton {
                 implicitHeight: Theme.controlHeight
                 leftPadding: Theme.spacingLarge
                 rightPadding: Theme.spacingLarge

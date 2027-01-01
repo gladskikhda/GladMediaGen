@@ -6,7 +6,7 @@ import QtQuick.Layouts
 
 import GladMediaGen
 
-import "../Common"
+import GladUI
 
 Item {
     id: root
@@ -97,7 +97,7 @@ Item {
             radius: Theme.radius
             implicitHeight: ssWarn.implicitHeight + Theme.spacingSmall * 2
 
-            LLOLabel {
+            GladLabel {
                 id: ssWarn
                 anchors.fill: parent
                 anchors.margins: Theme.spacingSmall
@@ -122,7 +122,7 @@ Item {
                 Layout.fillHeight: true
                 spacing: Theme.spacingSmall
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 20
                     verticalAlignment: Text.AlignVCenter
@@ -174,7 +174,7 @@ Item {
                                     Layout.fillWidth: true
                                     spacing: Theme.spacingTiny
 
-                                    LLOLabel {
+                                    GladLabel {
                                         Layout.fillWidth: true
                                         text: pRow.modelData.id
                                         font: Theme.bodySmall
@@ -183,7 +183,7 @@ Item {
                                         elide: Text.ElideRight
                                     }
 
-                                    LLOLabel {
+                                    GladLabel {
                                         visible: pRow.modelData.requiresTrust === true
                                         text: "!"
                                         font: Theme.caption
@@ -191,7 +191,7 @@ Item {
                                     }
                                 }
 
-                                LLOLabel {
+                                GladLabel {
                                     Layout.fillWidth: true
                                     text: qsTr("%1 · %2")
                                           .arg(pRow.modelData.auth)
@@ -205,7 +205,7 @@ Item {
                         }
                     }
 
-                    LLOLabel {
+                    GladLabel {
                         anchors.centerIn: parent
                         visible: Catalog.providers.length === 0
                         text: qsTr("Нет провайдеров")
@@ -218,7 +218,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: Theme.spacingSmall
 
-                    LLOButton {
+                    GladButton {
                         Layout.fillWidth: true
                         implicitHeight: Theme.controlHeight
                         text: qsTr("+ Добавить")
@@ -227,7 +227,7 @@ Item {
                         onClicked: root.loadProvider(-1)
                     }
 
-                    LLOButton {
+                    GladButton {
                         implicitHeight: Theme.controlHeight
                         leftPadding: Theme.spacingMedium
                         rightPadding: Theme.spacingMedium
@@ -251,7 +251,7 @@ Item {
                 Layout.fillHeight: true
                 spacing: Theme.spacingSmall
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 20
                     verticalAlignment: Text.AlignVCenter
@@ -290,7 +290,7 @@ Item {
                                 Layout.fillWidth: true
                                 spacing: Theme.spacingSmall
 
-                                LLOLabel {
+                                GladLabel {
                                     text: qsTr("ID провайдера")
                                     font: Theme.bodySmall
                                     color: Theme.textSecondary
@@ -320,7 +320,7 @@ Item {
                                 Layout.fillWidth: true
                                 spacing: Theme.spacingSmall
 
-                                LLOLabel {
+                                GladLabel {
                                     text: qsTr("Origin (только HTTPS)")
                                     font: Theme.bodySmall
                                     color: Theme.textSecondary
@@ -359,14 +359,14 @@ Item {
                                         anchors.fill: parent
                                         anchors.margins: Theme.spacingSmall
                                         spacing: Theme.spacingSmall
-                                        LLOLabel {
+                                        GladLabel {
                                             Layout.fillWidth: true
                                             text: qsTr("Адрес не подтверждён (новый или изменённый origin).")
                                             font: Theme.caption
                                             color: Theme.textPrimary
                                             wrapMode: Text.WordWrap
                                         }
-                                        LLOButton {
+                                        GladButton {
                                             implicitHeight: Theme.controlHeight
                                             leftPadding: Theme.spacingMedium
                                             rightPadding: Theme.spacingMedium
@@ -386,12 +386,12 @@ Item {
                                 Layout.fillWidth: true
                                 spacing: Theme.spacingSmall
 
-                                LLOLabel {
+                                GladLabel {
                                     text: qsTr("Аутентификация")
                                     font: Theme.bodySmall
                                     color: Theme.textSecondary
                                 }
-                                LLOComboBox {
+                                GladComboBox {
                                     id: authCombo
                                     Layout.fillWidth: true
                                     model: ["none", "bearer", "apiKeyHeader"]
@@ -405,7 +405,7 @@ Item {
                                 visible: authCombo.currentIndex === 2
                                 spacing: Theme.spacingSmall
 
-                                LLOLabel {
+                                GladLabel {
                                     text: qsTr("Имя заголовка API-ключа")
                                     font: Theme.bodySmall
                                     color: Theme.textSecondary
@@ -439,7 +439,7 @@ Item {
                                     Layout.fillWidth: true
                                     spacing: Theme.spacing
 
-                                    LLOLabel {
+                                    GladLabel {
                                         Layout.fillWidth: true
                                         text: qsTr("API-ключ (только в системном хранилище)")
                                         font: Theme.bodySmall
@@ -448,7 +448,7 @@ Item {
                                         elide: Text.ElideRight
                                     }
 
-                                    LLOCheckBox {
+                                    GladCheckBox {
                                         id: revealKeyCheck
                                         text: qsTr("Показать")
                                         font: Theme.caption
@@ -475,7 +475,7 @@ Item {
                                 value: 300
                             }
 
-                            LLOCheckBox {
+                            GladCheckBox {
                                 id: enabledCheck
                                 text: qsTr("Включён")
                                 checked: true
@@ -483,7 +483,7 @@ Item {
                                 Accessible.name: text
                             }
 
-                            LLOLabel {
+                            GladLabel {
                                 Layout.fillWidth: true
                                 visible: root.formError.length > 0
                                 text: root.formError
@@ -499,7 +499,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: Theme.spacingSmall
 
-                    LLOButton {
+                    GladButton {
                         implicitHeight: Theme.controlHeight
                         leftPadding: Theme.spacingLarge
                         rightPadding: Theme.spacingLarge
@@ -512,7 +512,7 @@ Item {
 
                     Item { Layout.fillWidth: true }
 
-                    LLOButton {
+                    GladButton {
                         implicitHeight: Theme.controlHeight
                         leftPadding: Theme.spacingMedium
                         rightPadding: Theme.spacingMedium

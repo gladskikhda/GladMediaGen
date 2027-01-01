@@ -188,6 +188,7 @@ target_link_libraries(test_settings_inspector PRIVATE
 )
 target_compile_definitions(test_settings_inspector PRIVATE
     QML_SOURCE_DIR="${CMAKE_SOURCE_DIR}/src/qml"
+    GLADUI_QML_DIR="${CMAKE_SOURCE_DIR}/extern/gladui/qml"
     APP_BINARY_PATH="$<TARGET_FILE:gladmediagen>"
     EXAMPLES_DIR="${CMAKE_SOURCE_DIR}/examples"
 )

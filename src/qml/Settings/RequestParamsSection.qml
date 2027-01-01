@@ -6,7 +6,7 @@ import QtQuick.Layouts
 
 import GladMediaGen
 
-import "../Common"
+import GladUI
 
 Item {
     id: root
@@ -63,7 +63,7 @@ Item {
         anchors.fill: parent
         spacing: Theme.spacing
 
-        LLOLabel {
+        GladLabel {
             text: qsTr("Офлайн-предпросмотр запроса (без сети, секреты замаскированы, скрытые поля исключены)")
             font: Theme.bodySmall
             color: Theme.textSecondary
@@ -71,7 +71,7 @@ Item {
             Layout.fillWidth: true
         }
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             text: root.hasEffectiveTarget
                   ? (root.effectiveMode.length > 0
@@ -114,7 +114,7 @@ Item {
                 }
             }
 
-            LLOButton {
+            GladButton {
                 implicitHeight: Theme.controlHeight
                 leftPadding: Theme.spacingMedium
                 rightPadding: Theme.spacingMedium
@@ -126,7 +126,7 @@ Item {
             }
         }
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             visible: root.previewError.length > 0
             text: root.previewError

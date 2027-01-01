@@ -5,7 +5,7 @@ import QtQuick.Layouts
 
 import GladMediaGen
 
-import "../Common"
+import GladUI
 
 ColumnLayout {
     spacing: Theme.spacingMedium
@@ -31,14 +31,14 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacingTiny
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     text: qsTr("Тема оформления")
                     font: Theme.body
                     color: Theme.textPrimary
                 }
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     text: qsTr("Автоматическое переключение за системой или фиксированная палитра")
                     font: Theme.caption
@@ -86,14 +86,14 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacingTiny
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     text: qsTr("Панели рабочего места")
                     font: Theme.body
                     color: Theme.textPrimary
                 }
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     text: qsTr("Видимость боковых колонок главного окна")
                     font: Theme.caption
@@ -106,7 +106,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacingSmall
 
-                LLOCheckBox {
+                GladCheckBox {
                     text: qsTr("Показывать панель проектов")
                     checked: UiController.leftPanelVisible
                     activeFocusOnTab: true
@@ -114,7 +114,7 @@ ColumnLayout {
                     onToggled: UiController.leftPanelVisible = checked
                 }
 
-                LLOCheckBox {
+                GladCheckBox {
                     text: qsTr("Показывать панель генерации")
                     checked: UiController.rightPanelVisible
                     activeFocusOnTab: true
@@ -133,7 +133,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacingMedium
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     text: qsTr("Вернуть стандартные ширины боковых панелей и высоту области ввода")
                     font: Theme.caption
@@ -141,7 +141,7 @@ ColumnLayout {
                     wrapMode: Text.WordWrap
                 }
 
-                LLOButton {
+                GladButton {
                     implicitHeight: Theme.controlHeight
                     leftPadding: Theme.spacingMedium
                     rightPadding: Theme.spacingMedium

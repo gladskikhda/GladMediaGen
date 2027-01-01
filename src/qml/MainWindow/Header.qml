@@ -6,7 +6,7 @@ import QtQuick.Layouts
 
 import GladMediaGen
 
-import "../Common"
+import GladUI
 
 ToolBar {
     id: headerRoot
@@ -55,7 +55,7 @@ ToolBar {
             color: Theme.divider
         }
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             text: headerRoot.contextLabel
             font: Theme.body
@@ -74,7 +74,7 @@ ToolBar {
             implicitHeight: demoBadgeLabel.implicitHeight + 4
             implicitWidth: demoBadgeLabel.implicitWidth + 10
 
-            LLOLabel {
+            GladLabel {
                 id: demoBadgeLabel
                 anchors.centerIn: parent
                 text: headerRoot.demoBadge

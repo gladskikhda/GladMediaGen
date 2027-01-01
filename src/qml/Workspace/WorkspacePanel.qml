@@ -7,7 +7,7 @@ import QtQuick.Layouts
 
 import GladMediaGen
 
-import "../Common"
+import GladUI
 
 Item {
     id: panelRoot
@@ -199,7 +199,7 @@ Item {
                 anchors.rightMargin: Theme.spacingSmall
                 spacing: Theme.spacingTiny
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     text: qsTr("Проекты")
                     font: Theme.captionUpper
@@ -255,7 +255,7 @@ Item {
                 anchors.margins: Theme.spacingSmall
                 spacing: Theme.spacingSmall
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     text: Workspace.lastErrorMessage.length > 0
                           ? Workspace.lastErrorMessage
@@ -289,7 +289,7 @@ Item {
                 width: parent.width - Theme.spacingLarge * 2
                 spacing: Theme.spacing
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
@@ -299,7 +299,7 @@ Item {
                     Accessible.name: text
                 }
 
-                LLOButton {
+                GladButton {
                     Layout.fillWidth: true
                     implicitHeight: Theme.controlHeight
                     emphasis: true
@@ -309,7 +309,7 @@ Item {
                     onClicked: panelRoot.openCreateProjectDialog()
                 }
 
-                LLOButton {
+                GladButton {
                     Layout.fillWidth: true
                     implicitHeight: Theme.controlHeight
                     text: qsTr("Открыть папку проекта…")
@@ -445,7 +445,7 @@ Item {
                 color: Theme.divider
             }
 
-            LLOButton {
+            GladButton {
                 anchors.fill: parent
                 anchors.margins: Theme.spacing
                 implicitHeight: Theme.controlHeight
@@ -610,7 +610,7 @@ Item {
                                        : (rowRoot.isProject || rowRoot.selected ? Theme.textSecondary : Theme.textMuted))
             }
 
-            LLOLabel {
+            GladLabel {
                 Layout.fillWidth: true
                 text: rowRoot.title
                 font.pixelSize: Theme.bodySmallSize
@@ -624,21 +624,21 @@ Item {
                                  : qsTr("Чат %1%2").arg(rowRoot.title).arg(rowRoot.pinned ? qsTr(", закреплён") : "")
             }
 
-            LLOLabel {
+            GladLabel {
                 visible: rowRoot.readOnly && rowRoot.isProject
                 text: qsTr("чтение")
                 font: Theme.caption
                 color: Theme.warning
             }
 
-            LLOLabel {
+            GladLabel {
                 visible: rowRoot.missing
                 text: qsTr("нет папки")
                 font: Theme.caption
                 color: Theme.error
             }
 
-            LLOLabel {
+            GladLabel {
                 visible: rowRoot.pinned
                 text: "★"
                 font: Theme.caption

@@ -7,7 +7,7 @@ import QtQuick.Layouts
 
 import GladMediaGen
 
-import "../Common"
+import GladUI
 
 Item {
     id: panelRoot
@@ -131,7 +131,7 @@ Item {
                     anchors.margins: Theme.spacingSmall
                     spacing: Theme.spacingSmall
 
-                    LLOLabel {
+                    GladLabel {
                         Layout.fillWidth: true
                         text: Composer.conflictMessage
                         font: Theme.caption
@@ -139,7 +139,7 @@ Item {
                         wrapMode: Text.WordWrap
                     }
 
-                    LLOButton {
+                    GladButton {
                         implicitHeight: Theme.controlHeight
                         leftPadding: Theme.spacing
                         rightPadding: Theme.spacing
@@ -159,7 +159,7 @@ Item {
                 radius: Theme.radius
                 implicitHeight: modelErrLabel.implicitHeight + Theme.spacingSmall * 2
 
-                LLOLabel {
+                GladLabel {
                     id: modelErrLabel
                     anchors.fill: parent
                     anchors.margins: Theme.spacingSmall
@@ -186,7 +186,7 @@ Item {
                     anchors.margins: Theme.spacingSmall
                     spacing: Theme.spacingSmall
 
-                    LLOLabel {
+                    GladLabel {
                         Layout.fillWidth: true
                         text: submitErrBanner.msg
                         font: Theme.caption
@@ -238,7 +238,7 @@ Item {
                             anchors.centerIn: parent
                             spacing: 4
 
-                            LLOLabel {
+                            GladLabel {
                                 text: qsTr("Нет файла %1").arg(brokenChip.modelData)
                                 font: Theme.caption
                                 color: Theme.error
@@ -300,7 +300,7 @@ Item {
                         }
                     }
 
-                    LLOLabel {
+                    GladLabel {
                         Layout.fillWidth: true
                         text: qsTr("Копирование: %1").arg(pendingRow.modelData.fileName)
                         font: Theme.caption
@@ -309,7 +309,7 @@ Item {
                         elide: Text.ElideMiddle
                     }
 
-                    LLOButton {
+                    GladButton {
                         implicitHeight: Theme.controlHeight
                         leftPadding: Theme.spacing
                         rightPadding: Theme.spacing
@@ -340,7 +340,7 @@ Item {
                         anchors.rightMargin: Theme.spacingTiny
                         spacing: Theme.spacingSmall
 
-                        LLOLabel {
+                        GladLabel {
                             Layout.fillWidth: true
                             text: qsTr("%1: %2").arg(errRowBg.modelData.fileName).arg(errRowBg.modelData.message)
                             font: Theme.caption
@@ -602,7 +602,7 @@ Item {
                 Layout.fillWidth: true
                 spacing: Theme.spacingSmall
 
-                LLOButton {
+                GladButton {
                     implicitHeight: Theme.controlHeight
                     leftPadding: Theme.spacingMedium
                     rightPadding: Theme.spacingMedium
@@ -612,7 +612,7 @@ Item {
                     onClicked: attachFileDialog.open()
                 }
 
-                LLOButton {
+                GladButton {
                     implicitHeight: Theme.controlHeight
                     leftPadding: Theme.spacingMedium
                     rightPadding: Theme.spacingMedium
@@ -631,7 +631,7 @@ Item {
                     }
                 }
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     Layout.leftMargin: Theme.spacingTiny
                     visible: !Composer.canSubmit
@@ -655,7 +655,7 @@ Item {
                                   || Composer.missingModelError.length > 0)
                 }
 
-                LLOButton {
+                GladButton {
                     implicitHeight: Theme.controlHeight
                     leftPadding: Theme.spacingLarge
                     rightPadding: Theme.spacingLarge
